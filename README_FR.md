@@ -2,13 +2,29 @@
 
 # DevHive
 
-**Français** · [English](docs/DETAILS_EN.md) · [Deutsch](docs/DETAILS_DE.md) · [Español](docs/DETAILS_ES.md)
+**Français** · [English](README.md) · [Deutsch](README_DE.md) · [Español](README_ES.md)
 
-[README principal](README.md) · **[HOWTO](docs/HOWTO.md)** · [Inventaire du dépôt](docs/REPOSITORY_INVENTORY.md)
+**DevHive** met en place un environnement local de développement et d’intégration avec Vagrant, VirtualBox et Debian. Toutes les machines virtuelles (VM) fonctionnent sous Debian 12, sauf le serveur de stockage en réseau (NAS), qui fonctionne sous Debian 13.
 
-**DevHive** est un environnement local de développement et d’intégration fondé sur Vagrant, VirtualBox et Debian. Toutes les machines virtuelles (VM) fonctionnent sous Debian 12, sauf le serveur de stockage en réseau (NAS), qui fonctionne sous Debian 13.
+## Documentation
+
+| Document | Contenu |
+|---|---|
+| [HOWTO](docs/HOWTO.md) | démarrage, développement, utilisation du NAS et des services web, dépannage |
+| [Architecture](docs/ARCHITECTURE.md) | synoptique, flux entre les VM et redirection des services web |
+| [Description détaillée](docs/DETAILS_FR.md) | machines, stockage, réseau et scripts |
+| [Paquets de DevC et SrvTest](docs/PACKAGES.md) | paquets installés, classés par type et par priorité |
+| [Inventaire du dépôt](docs/REPOSITORY_INVENTORY.md) | arborescence, rôles Ansible et caractéristiques des VM |
+
+Pour [connecter VS Code à une VM](docs/HOWTO.md#utiliser-vs-code-depuis-lhôte), lancez `./script_install/vscode_setup.sh --open` sur l’hôte.
+
+Pour **accéder à la page d’accueil des serveurs**, lancez `vagrant up SrvRouter SrvWeb`, puis ouvrez `http://localhost:8000` ou `http://192.168.47.15`.
 
 ## Architecture
+
+[![Synoptique de l’environnement de développement et d’intégration](docs/architecture.svg)](docs/architecture.svg)
+
+Cliquez sur l’image pour l’agrandir. Les flux et les ports sont détaillés dans [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 Vagrant et Ansible configurent chaque VM en quatre étapes.
 
@@ -17,11 +33,11 @@ Vagrant et Ansible configurent chaque VM en quatre étapes.
 3. Vagrant utilise `ansible_local` pour exécuter le [playbook principal](ansible/playbooks/site.yml) dans la VM avec les droits de l’utilisateur `root`.
 4. Ansible applique le rôle `common`, puis le rôle propre à la VM.
 
-Le rôle `docker` est partagé par les VM qui utilisent des conteneurs.
+Les scripts du dossier [script_install/](script_install/) permettent une installation manuelle. Vous trouverez leur description dans [docs/DETAILS_FR.md](docs/DETAILS_FR.md#scripts-dinstallation).
 
-## Machines et rôles
+## Machines
 
-| VM | Adresse IP | Rôle | RAM | vCPU | Usage |
+| VM | Adresse | Rôle Ansible | RAM | vCPU | Usage |
 |---|---|---|---|---|---|
 | DevC | 192.168.47.5 | `devc` | 4 Go | 6 | développement en C, C++ et Python avec Docker |
 | SrvTest | 192.168.47.6 | `test` | 1 Go | 2 | tests et analyses avec Docker |
@@ -36,19 +52,15 @@ Le rôle `docker` est partagé par les VM qui utilisent des conteneurs.
 | SrvWeb | 192.168.47.15 | `web` | 512 Mo | 1 | hébergement de la page d’accueil des serveurs |
 | SrvRouter | 192.168.47.254 | `router` | 512 Mo | 1 | NTP, DHCP, DNS et routage du réseau privé |
 
-## Prérequis sur l’hôte
+## Prérequis
 
 Installez Vagrant (version 2.4 ou ultérieure) et VirtualBox (version 7 ou ultérieure) sur l’ordinateur hôte. Vérifiez que vous disposez d’un accès à Internet pour télécharger les paquets et les images des VM.
 
 Avant de démarrer plusieurs VM à la fois, vérifiez que l’hôte dispose de suffisamment de mémoire vive, de cœurs de processeur et d’espace disque pour le [profil choisi](#ressources).
 
-Installez ensuite l’extension `vagrant-hostsupdater`.
-
-```sh
-vagrant plugin install vagrant-hostsupdater
-```
-
 ## Ressources
+
+Choisissez un profil en fonction des VM dont vous avez besoin.
 
 | Profil | Machines à démarrer | Mémoire vive | Processeurs virtuels |
 |---|---|---|---|
@@ -64,24 +76,36 @@ Si une VM manque de mémoire, augmentez la valeur du paramètre `:ram` dans le f
 
 Les disques virtuels occupent de plus en plus d’espace sur l’hôte à mesure qu’ils se remplissent. Le disque de `DevC` et le disque de données du NAS ont chacun une capacité maximale de 100 Go. Pour les autres VM sous Debian 12, la capacité maximale est de 20 Go par disque.
 
-## Utilisation
+Sous Windows, vous pouvez [choisir un autre lecteur que `C:` pour stocker les disques virtuels](docs/HOWTO.md#choisir-le-disque-sous-windows-et-limiter-la-mémoire-de-wsl).
 
-Depuis la racine du dépôt sur l’hôte, démarrez le NAS, puis les VM de développement et de test. La dernière commande ouvre une session SSH sur `DevC`.
+## Démarrage
+
+Sur l’hôte, placez-vous à la racine du dépôt. Installez l’extension `vagrant-hostsupdater`, vérifiez la configuration, puis démarrez les VM du profil « Développement » dans l’ordre indiqué.
 
 ```sh
+vagrant plugin install vagrant-hostsupdater
 vagrant validate
-vagrant up SrvNas            # Le NAS héberge les dossiers de travail de DevC et de SrvTest.
-vagrant up DevC SrvTest
+vagrant up SrvRouter
+vagrant up SrvLog
+vagrant up SrvNas
+vagrant up SrvWeb
+vagrant up DevC
 vagrant ssh DevC
 ```
 
-Tapez `exit` pour revenir au terminal de l’hôte avant de lancer une autre commande Vagrant.
+La commande `vagrant ssh DevC` ouvre une session sur `DevC`. Tapez `exit` pour revenir au terminal de l’hôte.
 
-- Pour démarrer les 12 VM, exécutez `vagrant up` sans argument.
-- Pour appliquer à `DevC` les modifications apportées aux rôles Ansible, exécutez `vagrant rsync DevC && vagrant provision DevC`.
-- Si vous avez modifié les ressources de `DevC` dans le fichier `vagrantfile`, exécutez `vagrant reload --provision DevC`.
+Sans argument, `vagrant up` démarre les 12 VM. Pour mettre à jour uniquement la configuration de `DevC`, exécutez les deux commandes suivantes sur l’hôte. La première synchronise les fichiers du dépôt et la seconde lance Ansible dans la VM.
+
+```sh
+vagrant rsync DevC && vagrant provision DevC
+```
+
+Le dossier [ansible/](ansible/) contient la configuration d’Ansible. Les rôles se trouvent dans [ansible/playbooks/roles/](ansible/playbooks/roles/).
 
 ## Stockage sur le NAS
+
+Les VM montent les partages du NAS au premier accès.
 
 | VM | Dossier local | Partage |
 |---|---|---|
@@ -89,11 +113,9 @@ Tapez `exit` pour revenir au terminal de l’hôte avant de lancer une autre com
 | SrvTest | `/home/vagrant/Devel` | `test` |
 | Toutes les VM sauf SrvNas | `/mnt/nas` | `data` |
 
-- Les partages sont montés au premier accès. Une VM démarre même si le NAS est éteint.
-- Sur le NAS, les fichiers créés depuis les VM appartiennent au compte `vagrant`.
-- Ouvrez `http://192.168.47.13` et connectez-vous au compte `admin` avec le mot de passe initial `openmediavault`. **Changez ce mot de passe dès la première connexion.**
-- Les données sont enregistrées sur un disque séparé de 100 Go. Sauvegardez vos données avant d’exécuter `vagrant destroy SrvNas`, car cette commande efface aussi ce disque.
-- Pour éviter les lenteurs de compilation sur un partage NFS, placez le dossier de compilation sur le disque local (`cmake -S ~/Devel/mon_projet -B ~/build`).
+Démarrez le NAS avec `vagrant up SrvNas` avant d’utiliser ces dossiers. Pour accéder à l’interface web, ouvrez `http://192.168.47.13` et connectez-vous au compte `admin` avec le mot de passe initial `openmediavault`. **Changez ce mot de passe dès la première connexion.**
+
+**Sauvegardez vos données avant d’exécuter `vagrant destroy SrvNas`.** Cette commande efface aussi le disque de données du NAS.
 
 ## Journaux, heure et réseau
 
@@ -141,10 +163,6 @@ Les adresses ci-dessous ne fonctionnent que sur l’hôte. Pour accéder à un s
 
 ## Développement et tests
 
-Sur `DevC` et `SrvTest`, vous disposez de Docker, de Valgrind et des bibliothèques de test Catch2, Criterion et CppUnit. Les outils lcov et gcovr permettent de mesurer la couverture du code. L’environnement virtuel Python (`~/.venv/envdev`) comprend `pytest` et Robot Framework.
-
-`DevC` propose également GCC, Clang, les outils `clang-format`, `clang-tidy` et `clangd`, ainsi que des débogueurs et des outils de profilage.
-
 Les tests C++ utilisent Catch2 v2 (paquet Debian `catch2`). Pour compiler un projet CMake et lancer ses tests, exécutez les commandes suivantes à la racine du projet.
 
 ```sh
@@ -153,37 +171,14 @@ cmake --build build
 cd build && ctest --output-on-failure
 ```
 
-Le script suivant compile un projet avec AddressSanitizer et UndefinedBehaviorSanitizer.
+`DevC` fournit Valgrind ainsi que les outils AddressSanitizer et UndefinedBehaviorSanitizer de GCC et de Clang. Le script suivant active ces deux derniers outils lors de la compilation.
 
 ```sh
 envdev-sanitize-build /chemin/source /chemin/build
 ```
 
-## Scripts d’installation
-
-Vagrant utilise Ansible pour configurer les VM. Les scripts d’installation du dossier [script_install/](script_install/) permettent aussi d’installer les logiciels manuellement sur une machine existante, avec les droits de l’utilisateur `root`. Les utilitaires signalés par la mention « depuis l’hôte » s’exécutent sur la machine physique.
-
-| Script | Rôle |
-|---|---|
-| [install_libs_devC.sh](script_install/install_libs_devC.sh) | installe les outils et les bibliothèques de développement, puis Docker |
-| [tools_python_install_devC.sh](script_install/tools_python_install_devC.sh) | crée l’environnement virtuel Python `~/.venv/envdev` |
-| [tools_test_install_devC.sh](script_install/tools_test_install_devC.sh) | installe les outils de test et d’analyse, `pytest` et Robot Framework, puis Docker |
-| [install_docker.sh](script_install/install_docker.sh) | installe Docker Engine et Docker Compose |
-| [install_srvnas.sh](script_install/install_srvnas.sh) | installe le NAS OpenMediaVault (Debian 13) avec le rôle `nas` |
-| [mount_nas.sh](script_install/mount_nas.sh) | monte les partages du NAS (`sudo ./mount_nas.sh dev` ou `test`) |
-| [inventory_vms.sh](script_install/inventory_vms.sh) | dresse l’inventaire des VM et configure l’envoi de leurs journaux à `SrvLog` (depuis l’hôte) |
-| [route_via_router.sh](script_install/route_via_router.sh) | configure les VM pour accéder à Internet via `SrvRouter` (depuis l’hôte) |
-| [vscode_setup.sh](script_install/vscode_setup.sh) | configure la connexion SSH de VS Code aux VM (depuis l’hôte) |
-| [install_srvbdd.sh](script_install/install_srvbdd.sh) | installe PostgreSQL |
-| [install_p1jenkins.sh](script_install/install_p1jenkins.sh) | installe Java 21, Jenkins et Docker |
-| [install_srvgitlab.sh](script_install/install_srvgitlab.sh) | installe GitLab CE |
-| [install_srvsonarqube.sh](script_install/install_srvsonarqube.sh) | installe SonarQube avec Docker Compose |
-| [install_srvregistry.sh](script_install/install_srvregistry.sh) | installe un registre Docker privé (non géré par Ansible) |
-
-Les autres scripts sont plus anciens et Vagrant ne les utilise pas. Ceux qui installent Tomcat, GlassFish, Maven, Firefox, nginx, Xfce, les JDK 7 et 8 et le serveur VS Code ont été réparés pour Debian 12, comme ceux qui configurent le compte `mober` et le fichier `/etc/hosts`. Tomcat 8.5, GlassFish 3.1, Maven 3.5, Firefox 68 et les JDK 7 et 8 sont des versions anciennes. Le script `closure.sh` nettoie une VM, puis l’éteint.
-
 ## Sécurité et limites
 
 Le dépôt ne contient aucun secret de production. Avant toute utilisation en dehors d’un réseau local de confiance, remplacez les mots de passe par défaut et vérifiez quels services sont exposés sur le réseau.
 
-Le registre Docker privé n’est pas intégré à la configuration Ansible.
+Le registre Docker privé (`install_srvregistry.sh`) n’est pas intégré à la configuration Ansible.

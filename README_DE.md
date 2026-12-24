@@ -2,7 +2,7 @@
 
 # DevHive
 
-[Français](README.md) · [English](README_EN.md) · **Deutsch** · [Español](README_ES.md)
+[Français](README_FR.md) · [English](README.md) · **Deutsch** · [Español](README_ES.md)
 
 **DevHive** richtet mit Vagrant, VirtualBox und Debian eine lokale Entwicklungs- und Integrationsumgebung ein. Alle virtuellen Maschinen (VMs) laufen unter Debian 12, außer dem Netzwerkspeicher (NAS), der unter Debian 13 läuft.
 

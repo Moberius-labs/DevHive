@@ -2,9 +2,9 @@
 
 # DevHive
 
-[Français](../README_FR.md) · **English** · [Deutsch](DETAILS_DE.md) · [Español](DETAILS_ES.md)
+[Français](DETAILS_FR.md) · **English** · [Deutsch](DETAILS_DE.md) · [Español](DETAILS_ES.md)
 
-[Main README](../README_EN.md) · **[HOWTO](HOWTO_EN.md)** · [Repository inventory](REPOSITORY_INVENTORY_EN.md)
+[Main README](../README.md) · **[HOWTO](HOWTO_EN.md)** · [Repository inventory](REPOSITORY_INVENTORY_EN.md)
 
 **DevHive** is a local development and integration environment based on Vagrant, VirtualBox and Debian. All virtual machines (VMs) run Debian 12, except the network-attached storage server (NAS), which runs Debian 13.
 

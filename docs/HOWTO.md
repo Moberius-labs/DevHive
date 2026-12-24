@@ -2,7 +2,7 @@
 
 **Français** · [English](HOWTO_EN.md) · [Deutsch](HOWTO_DE.md) · [Español](HOWTO_ES.md)
 
-[Présentation](../README.md) · [Description détaillée](../README_FR.md) · [Inventaire du dépôt](REPOSITORY_INVENTORY.md)
+[Présentation](../README_FR.md) · [Description détaillée](DETAILS_FR.md) · [Inventaire du dépôt](REPOSITORY_INVENTORY.md)
 
 Dans ce guide, le terme **hôte** désigne l’ordinateur sur lequel vous lancez Vagrant. Vagrant y crée des **machines virtuelles** (VM) qui fonctionnent sous Debian.
 

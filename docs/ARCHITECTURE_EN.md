@@ -2,7 +2,7 @@
 
 [Français](ARCHITECTURE.md) · **English** · [Deutsch](ARCHITECTURE_DE.md) · [Español](ARCHITECTURE_ES.md)
 
-[README](../README_EN.md) · [HOWTO](HOWTO_EN.md) · [Inventory](REPOSITORY_INVENTORY_EN.md)
+[README](../README.md) · [HOWTO](HOWTO_EN.md) · [Inventory](REPOSITORY_INVENTORY_EN.md)
 
 > This diagram describes the configuration in the repository. The traffic has yet to be checked under real conditions.
 

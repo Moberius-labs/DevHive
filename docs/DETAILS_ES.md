@@ -2,7 +2,7 @@
 
 # DevHive
 
-[Français](../README_FR.md) · [English](DETAILS_EN.md) · [Deutsch](DETAILS_DE.md) · **Español**
+[Français](DETAILS_FR.md) · [English](DETAILS_EN.md) · [Deutsch](DETAILS_DE.md) · **Español**
 
 [README principal](../README_ES.md) · **[HOWTO](HOWTO_ES.md)** · [Inventario del repositorio](REPOSITORY_INVENTORY_ES.md)
 

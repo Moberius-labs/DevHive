@@ -2,7 +2,7 @@
 
 **Français** · [English](ARCHITECTURE_EN.md) · [Deutsch](ARCHITECTURE_DE.md) · [Español](ARCHITECTURE_ES.md)
 
-[README](../README.md) · [HOWTO](HOWTO.md) · [Inventaire](REPOSITORY_INVENTORY.md)
+[README](../README_FR.md) · [HOWTO](HOWTO.md) · [Inventaire](REPOSITORY_INVENTORY.md)
 
 > Ce schéma décrit la configuration du dépôt. Les flux restent à vérifier en conditions réelles.
 

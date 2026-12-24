@@ -19,11 +19,11 @@ The [script_install/](../script_install/) directory contains the manual installa
 | [../vagrantfile](../vagrantfile) | Defines the VMs, their resources and their initial configuration. |
 | [../ansible/](../ansible/) | Ansible configuration, main playbook and roles. |
 | [../script_install/](../script_install/) | Shell scripts and utilities. |
-| [../README_EN.md](../README_EN.md) | Overview of the repository. |
+| [../README.md](../README.md) | Overview of the repository. |
 | [DETAILS_EN.md](DETAILS_EN.md) | Detailed documentation. |
 | [HOWTO_EN.md](HOWTO_EN.md) | Step-by-step procedures. |
 
-The documentation is available in French, English (`_EN`), German (`_DE`) and Spanish (`_ES`). The French version of the detailed documentation is the `README_FR.md` file at the root of the repository.
+The documentation is available in French, English (`_EN`), German (`_DE`) and Spanish (`_ES`). The French version of the detailed documentation is `docs/DETAILS_FR.md`.
 
 ## Ansible inventory
 

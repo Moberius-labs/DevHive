@@ -2,7 +2,7 @@
 
 # DevHive
 
-[Français](README.md) · [English](README_EN.md) · [Deutsch](README_DE.md) · **Español**
+[Français](README_FR.md) · [English](README.md) · [Deutsch](README_DE.md) · **Español**
 
 **DevHive** crea un entorno local de desarrollo e integración con Vagrant, VirtualBox y Debian. Todas las máquinas virtuales (VM) funcionan con Debian 12, excepto el servidor de almacenamiento en red (NAS), que funciona con Debian 13.
 

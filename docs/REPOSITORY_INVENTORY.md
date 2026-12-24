@@ -19,11 +19,11 @@ Le dossier [script_install/](../script_install/) regroupe les scripts d’instal
 | [../vagrantfile](../vagrantfile) | Définit les VM, leurs ressources et leur configuration initiale. |
 | [../ansible/](../ansible/) | Configuration Ansible, playbook principal et rôles. |
 | [../script_install/](../script_install/) | Scripts shell et utilitaires. |
-| [../README.md](../README.md) | Présentation française du dépôt. |
-| [../README_FR.md](../README_FR.md) | Documentation française détaillée. |
+| [../README_FR.md](../README_FR.md) | Présentation française du dépôt. |
+| [DETAILS_FR.md](DETAILS_FR.md) | Documentation française détaillée. |
 | [HOWTO.md](HOWTO.md) | Procédures pas à pas. |
 
-La documentation existe aussi en anglais (`_EN`), en allemand (`_DE`) et en espagnol (`_ES`). Les traductions de `README_FR.md` se trouvent dans `docs/` et s’appellent `DETAILS_EN.md`, `DETAILS_DE.md` et `DETAILS_ES.md`.
+La documentation existe aussi en anglais (`_EN`), en allemand (`_DE`) et en espagnol (`_ES`). La description détaillée se trouve dans `docs/` : `DETAILS_FR.md`, `DETAILS_EN.md`, `DETAILS_DE.md` et `DETAILS_ES.md`.
 
 ## Inventaire Ansible
 
@@ -70,7 +70,7 @@ Le nombre total de processeurs virtuels alloués peut dépasser le nombre de cœ
 
 ## Scripts d’installation
 
-Vagrant n’appelle pas les scripts d’installation manuelle. Le [guide détaillé](../README_FR.md#scripts-dinstallation) décrit leur utilisation.
+Vagrant n’appelle pas les scripts d’installation manuelle. Le [guide détaillé](DETAILS_FR.md#scripts-dinstallation) décrit leur utilisation.
 
 Les anciens scripts d’installation des JDK 7 et 8, de Maven, de Tomcat, de GlassFish, de Firefox, de nginx et de Xfce, ainsi que `closure.sh`, ont été essayés dans un système Debian 12 isolé, mais pas sur une VM.
 

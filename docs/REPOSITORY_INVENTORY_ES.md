@@ -23,7 +23,7 @@ El directorio [script_install/](../script_install/) reúne los scripts de instal
 | [DETAILS_ES.md](DETAILS_ES.md) | Documentación detallada. |
 | [HOWTO_ES.md](HOWTO_ES.md) | Procedimientos paso a paso. |
 
-La documentación está disponible en francés, inglés (`_EN`), alemán (`_DE`) y español (`_ES`). La versión francesa de la documentación detallada es el archivo `README_FR.md`, en la raíz del repositorio.
+La documentación está disponible en francés, inglés (`_EN`), alemán (`_DE`) y español (`_ES`). La versión francesa de la documentación detallada es el archivo `docs/DETAILS_FR.md`.
 
 ## Inventario de Ansible
 

@@ -23,7 +23,7 @@ Das Verzeichnis [script_install/](../script_install/) enthält die Skripte zur m
 | [DETAILS_DE.md](DETAILS_DE.md) | Ausführliche Dokumentation. |
 | [HOWTO_DE.md](HOWTO_DE.md) | Schritt-für-Schritt-Anleitungen. |
 
-Die Dokumentation gibt es auf Französisch, Englisch (`_EN`), Deutsch (`_DE`) und Spanisch (`_ES`). Die französische Fassung der ausführlichen Dokumentation ist die Datei `README_FR.md` im Stammverzeichnis des Repositorys.
+Die Dokumentation gibt es auf Französisch, Englisch (`_EN`), Deutsch (`_DE`) und Spanisch (`_ES`). Die französische Fassung der ausführlichen Dokumentation ist die Datei `docs/DETAILS_FR.md`.
 
 ## Ansible-Inventar
 

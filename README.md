@@ -1,86 +1,86 @@
-![DevHive : un environnement de développement logiciel complet sous Vagrant](docs/banner.svg)
+![DevHive: A complete software development environment on Vagrant](docs/banner_EN.svg)
 
 # DevHive
 
-**Français** · [English](README_EN.md) · [Deutsch](README_DE.md) · [Español](README_ES.md)
+[Français](README_FR.md) · **English** · [Deutsch](README_DE.md) · [Español](README_ES.md)
 
-**DevHive** met en place un environnement local de développement et d’intégration avec Vagrant, VirtualBox et Debian. Toutes les machines virtuelles (VM) fonctionnent sous Debian 12, sauf le serveur de stockage en réseau (NAS), qui fonctionne sous Debian 13.
+**DevHive** sets up a local development and integration environment with Vagrant, VirtualBox and Debian. All virtual machines (VMs) run Debian 12, except the network-attached storage server (NAS), which runs Debian 13.
 
 ## Documentation
 
-| Document | Contenu |
+| Document | Contents |
 |---|---|
-| [HOWTO](docs/HOWTO.md) | démarrage, développement, utilisation du NAS et des services web, dépannage |
-| [Architecture](docs/ARCHITECTURE.md) | synoptique, flux entre les VM et redirection des services web |
-| [Description détaillée](README_FR.md) | machines, stockage, réseau et scripts |
-| [Paquets de DevC et SrvTest](docs/PACKAGES.md) | paquets installés, classés par type et par priorité |
-| [Inventaire du dépôt](docs/REPOSITORY_INVENTORY.md) | arborescence, rôles Ansible et caractéristiques des VM |
+| [HOWTO](docs/HOWTO_EN.md) | getting started, development, using the NAS and the web services, troubleshooting |
+| [Architecture](docs/ARCHITECTURE_EN.md) | overview diagram, traffic between the VMs and web service forwarding |
+| [Detailed description](docs/DETAILS_EN.md) | machines, storage, network and scripts |
+| [DevC and SrvTest packages](docs/PACKAGES_EN.md) | installed packages, sorted by type and priority |
+| [Repository inventory](docs/REPOSITORY_INVENTORY_EN.md) | directory tree, Ansible roles and VM specifications |
 
-Pour [connecter VS Code à une VM](docs/HOWTO.md#utiliser-vs-code-depuis-lhôte), lancez `./script_install/vscode_setup.sh --open` sur l’hôte.
+To [connect VS Code to a VM](docs/HOWTO_EN.md#using-vs-code-from-the-host), run `./script_install/vscode_setup.sh --open` on the host.
 
-Pour **accéder à la page d’accueil des serveurs**, lancez `vagrant up SrvRouter SrvWeb`, puis ouvrez `http://localhost:8000` ou `http://192.168.47.15`.
+To **open the server home page**, run `vagrant up SrvRouter SrvWeb`, then go to `http://localhost:8000` or `http://192.168.47.15`.
 
 ## Architecture
 
-[![Synoptique de l’environnement de développement et d’intégration](docs/architecture.svg)](docs/architecture.svg)
+[![DevHive architecture](docs/architecture_EN.svg)](docs/architecture_EN.svg)
 
-Cliquez sur l’image pour l’agrandir. Les flux et les ports sont détaillés dans [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Click the image to enlarge it. [docs/ARCHITECTURE_EN.md](docs/ARCHITECTURE_EN.md) describes the traffic and ports in detail.
 
-Vagrant et Ansible configurent chaque VM en quatre étapes.
+Vagrant and Ansible configure each VM in four steps.
 
-1. Vagrant crée la machine virtuelle.
-2. Un script d’amorçage installe Ansible et `python3-apt`.
-3. Vagrant utilise `ansible_local` pour exécuter le [playbook principal](ansible/playbooks/site.yml) dans la VM avec les droits de l’utilisateur `root`.
-4. Ansible applique le rôle `common`, puis le rôle propre à la VM.
+1. Vagrant creates the virtual machine.
+2. A bootstrap script installs Ansible and `python3-apt`.
+3. Vagrant uses `ansible_local` to run the [main playbook](ansible/playbooks/site.yml) inside the VM as `root`.
+4. Ansible applies the `common` role, then the role specific to the VM.
 
-Les scripts du dossier [script_install/](script_install/) permettent une installation manuelle. Vous trouverez leur description dans [README_FR.md](README_FR.md#scripts-dinstallation).
+The scripts in [script_install/](script_install/) allow manual installation. They are described in [docs/DETAILS_EN.md](docs/DETAILS_EN.md#installation-scripts).
 
 ## Machines
 
-| VM | Adresse | Rôle Ansible | RAM | vCPU | Usage |
+| VM | Address | Ansible role | RAM | vCPU | Purpose |
 |---|---|---|---|---|---|
-| DevC | 192.168.47.5 | `devc` | 4 Go | 6 | développement en C, C++ et Python avec Docker |
-| SrvTest | 192.168.47.6 | `test` | 1 Go | 2 | tests et analyses avec Docker |
-| Srvbdd | 192.168.47.7 | `postgresql` | 512 Mo | 2 | base de données PostgreSQL |
-| Jenkins | 192.168.47.8 | `jenkins` | 1 Go | 4 | intégration continue (Java 21) |
-| Gitlab | 192.168.47.9 | `gitlab` | 2,5 Go | 4 | gestion du code source |
-| SrvSonar | 192.168.47.10 | `sonarqube` | 3 Go | 2 | analyse de code avec SonarQube (port 9000) |
-| SrvMonitoring | 192.168.47.11 | `monitoring` | 1 Go | 2 | supervision avec Prometheus (port 9090) et Grafana (port 3000) |
-| SrvProject | 192.168.47.12 | `project` | 1 Go | 2 | suivi des projets et des anomalies avec Redmine (port 3000) |
-| SrvNas | 192.168.47.13 | `nas` | 1 Go | 2 | NAS OpenMediaVault 8 (Debian 13) avec les partages NFS `dev`, `test` et `data` |
-| SrvLog | 192.168.47.14 | `logs` | 512 Mo | 1 | centralisation des journaux (rsyslog, port TCP 514) |
-| SrvWeb | 192.168.47.15 | `web` | 512 Mo | 1 | hébergement de la page d’accueil des serveurs |
-| SrvRouter | 192.168.47.254 | `router` | 512 Mo | 1 | NTP, DHCP, DNS et routage du réseau privé |
+| DevC | 192.168.47.5 | `devc` | 4 GB | 6 | C, C++ and Python development with Docker |
+| SrvTest | 192.168.47.6 | `test` | 1 GB | 2 | testing and analysis with Docker |
+| Srvbdd | 192.168.47.7 | `postgresql` | 512 MB | 2 | PostgreSQL database |
+| Jenkins | 192.168.47.8 | `jenkins` | 1 GB | 4 | continuous integration (Java 21) |
+| Gitlab | 192.168.47.9 | `gitlab` | 2.5 GB | 4 | source code management |
+| SrvSonar | 192.168.47.10 | `sonarqube` | 3 GB | 2 | code analysis with SonarQube (port 9000) |
+| SrvMonitoring | 192.168.47.11 | `monitoring` | 1 GB | 2 | monitoring with Prometheus (port 9090) and Grafana (port 3000) |
+| SrvProject | 192.168.47.12 | `project` | 1 GB | 2 | project and issue tracking with Redmine (port 3000) |
+| SrvNas | 192.168.47.13 | `nas` | 1 GB | 2 | OpenMediaVault 8 NAS (Debian 13) with the NFS shares `dev`, `test` and `data` |
+| SrvLog | 192.168.47.14 | `logs` | 512 MB | 1 | central log server (rsyslog, TCP port 514) |
+| SrvWeb | 192.168.47.15 | `web` | 512 MB | 1 | hosting of the server home page |
+| SrvRouter | 192.168.47.254 | `router` | 512 MB | 1 | NTP, DHCP, DNS and routing for the private network |
 
-## Prérequis
+## Requirements
 
-Installez Vagrant (version 2.4 ou ultérieure) et VirtualBox (version 7 ou ultérieure) sur l’ordinateur hôte. Vérifiez que vous disposez d’un accès à Internet pour télécharger les paquets et les images des VM.
+Install Vagrant (version 2.4 or later) and VirtualBox (version 7 or later) on the host computer. Make sure you have Internet access to download the packages and VM images.
 
-Avant de démarrer plusieurs VM à la fois, vérifiez que l’hôte dispose de suffisamment de mémoire vive, de cœurs de processeur et d’espace disque pour le [profil choisi](#ressources).
+Before starting several VMs at once, check that the host has enough memory, processor cores and disk space for the [profile you choose](#resources).
 
-## Ressources
+## Resources
 
-Choisissez un profil en fonction des VM dont vous avez besoin.
+Choose a profile according to the VMs you need.
 
-| Profil | Machines à démarrer | Mémoire vive | Processeurs virtuels |
+| Profile | Machines to start | Memory | Virtual processors |
 |---|---|---|---|
-| Développement | SrvRouter, SrvLog, SrvNas, SrvWeb, DevC | environ 6,5 Go | 11 |
-| Intégration continue | Les cinq VM du profil « Développement », ainsi que Jenkins, Gitlab et SrvSonar | environ 13 Go | 21 |
-| Complet | Les 12 VM | environ 16,5 Go | 29 |
+| Development | SrvRouter, SrvLog, SrvNas, SrvWeb and DevC | about 6.5 GB | 11 |
+| Continuous integration | The five VMs of the “Development” profile, plus Jenkins, Gitlab and SrvSonar | about 13 GB | 21 |
+| Full | All 12 VMs | about 16.5 GB | 29 |
 
-Ces chiffres correspondent aux ressources allouées dans le fichier [`vagrantfile`](vagrantfile). Les besoins réels de chaque profil restent à vérifier.
+These figures are the resources allocated in the [`vagrantfile`](vagrantfile). The actual needs of each profile have yet to be checked.
 
-Si une VM ne dispose d’aucun espace d’échange, Ansible crée un fichier d’échange de 1 Go lors de l’installation. Ansible configure également GitLab pour limiter sa consommation de mémoire.
+If a VM has no swap space, Ansible creates a 1 GB swap file during installation. Ansible also configures GitLab to limit its memory use.
 
-Si une VM manque de mémoire, augmentez la valeur du paramètre `:ram` dans le fichier `vagrantfile`. Exécutez ensuite `vagrant reload <VM>` sur l’hôte en remplaçant `<VM>` par le nom de la machine.
+If a VM runs out of memory, increase its `:ram` value in the `vagrantfile`. Then run `vagrant reload <VM>` on the host, replacing `<VM>` with the name of the machine.
 
-Les disques virtuels occupent de plus en plus d’espace sur l’hôte à mesure qu’ils se remplissent. Le disque de `DevC` et le disque de données du NAS ont chacun une capacité maximale de 100 Go. Pour les autres VM sous Debian 12, la capacité maximale est de 20 Go par disque.
+Virtual disks take up more space on the host as they fill up. The `DevC` disk and the NAS data disk can each grow to 100 GB. For the other Debian 12 VMs, the limit is 20 GB per disk.
 
-Sous Windows, vous pouvez [choisir un autre lecteur que `C:` pour stocker les disques virtuels](docs/HOWTO.md#choisir-le-disque-sous-windows-et-limiter-la-mémoire-de-wsl).
+On Windows, you can [store the virtual disks on a drive other than `C:`](docs/HOWTO_EN.md#choosing-the-disk-on-windows-and-limiting-wsl-memory).
 
-## Démarrage
+## Getting started
 
-Sur l’hôte, placez-vous à la racine du dépôt. Installez l’extension `vagrant-hostsupdater`, vérifiez la configuration, puis démarrez les VM du profil « Développement » dans l’ordre indiqué.
+On the host, go to the root of the repository. Install the `vagrant-hostsupdater` plugin, check the configuration, then start the VMs of the “Development” profile in the order shown.
 
 ```sh
 vagrant plugin install vagrant-hostsupdater
@@ -93,64 +93,64 @@ vagrant up DevC
 vagrant ssh DevC
 ```
 
-La commande `vagrant ssh DevC` ouvre une session sur `DevC`. Tapez `exit` pour revenir au terminal de l’hôte.
+The `vagrant ssh DevC` command opens a session on `DevC`. Type `exit` to return to the host terminal.
 
-Sans argument, `vagrant up` démarre les 12 VM. Pour mettre à jour uniquement la configuration de `DevC`, exécutez les deux commandes suivantes sur l’hôte. La première synchronise les fichiers du dépôt et la seconde lance Ansible dans la VM.
+Without arguments, `vagrant up` starts all 12 VMs. To update only the configuration of `DevC`, run the following two commands on the host. The first synchronises the repository files and the second runs Ansible in the VM.
 
 ```sh
 vagrant rsync DevC && vagrant provision DevC
 ```
 
-Le dossier [ansible/](ansible/) contient la configuration d’Ansible. Les rôles se trouvent dans [ansible/playbooks/roles/](ansible/playbooks/roles/).
+The [ansible/](ansible/) directory contains the Ansible configuration. The roles are in [ansible/playbooks/roles/](ansible/playbooks/roles/).
 
-## Stockage sur le NAS
+## NAS storage
 
-Les VM montent les partages du NAS au premier accès.
+The VMs mount the NAS shares on first access.
 
-| VM | Dossier local | Partage |
+| VM | Local directory | Share |
 |---|---|---|
 | DevC | `/home/vagrant/Devel` | `dev` |
 | SrvTest | `/home/vagrant/Devel` | `test` |
-| Toutes les VM sauf SrvNas | `/mnt/nas` | `data` |
+| All VMs except SrvNas | `/mnt/nas` | `data` |
 
-Démarrez le NAS avec `vagrant up SrvNas` avant d’utiliser ces dossiers. Pour accéder à l’interface web, ouvrez `http://192.168.47.13` et connectez-vous au compte `admin` avec le mot de passe initial `openmediavault`. **Changez ce mot de passe dès la première connexion.**
+Start the NAS with `vagrant up SrvNas` before using these directories. To open the web interface, go to `http://192.168.47.13` and log in to the `admin` account with the initial password `openmediavault`. **Change this password the first time you log in.**
 
-**Sauvegardez vos données avant d’exécuter `vagrant destroy SrvNas`.** Cette commande efface aussi le disque de données du NAS.
+**Back up your data before running `vagrant destroy SrvNas`.** This command also erases the NAS data disk.
 
-## Journaux, heure et réseau
+## Logs, time and network
 
-- **Journaux** — `SrvLog` centralise les journaux des autres VM dans `/var/log/remote/<machine>/<programme>.log` et les conserve pendant 14 jours. Si `SrvLog` est indisponible, chaque VM conserve jusqu’à 200 Mo de journaux en attente d’envoi.
-- **Heure** — Grâce à chrony, `SrvRouter` fournit l’heure aux autres VM. Les serveurs de temps de Debian prennent le relais en cas de besoin.
-- **DHCP et DNS** — `SrvRouter` attribue à chaque nouvelle machine du réseau privé une adresse comprise entre `192.168.47.100` et `192.168.47.200`. Il assure aussi la résolution des noms des VM.
-- **Routage** — Les machines ajoutées au réseau privé accèdent à Internet via `SrvRouter` (NAT). Les VM gérées par Vagrant conservent leur adresse fixe et ne passent par le routeur qu’après l’exécution de `route_via_router.sh`.
+- **Logs** — `SrvLog` collects the logs of the other VMs in `/var/log/remote/<machine>/<program>.log` and keeps them for 14 days. If `SrvLog` is unavailable, each VM keeps up to 200 MB of logs waiting to be sent.
+- **Time** — `SrvRouter` uses chrony to provide the time to the other VMs. The Debian time servers take over if needed.
+- **DHCP and DNS** — `SrvRouter` gives each new machine on the private network an address between `192.168.47.100` and `192.168.47.200`. It also resolves the names of the VMs.
+- **Routing** — Machines added to the private network reach the Internet through `SrvRouter` (NAT). VMs managed by Vagrant keep their fixed address and only use the router after you run `route_via_router.sh`.
 
-Sur l’hôte, exécutez `VBoxManage list dhcpservers` pour vérifier que le serveur DHCP de VirtualBox est désactivé sur le réseau privé. Seul `SrvRouter` doit y attribuer des adresses IP par DHCP.
+On the host, run `VBoxManage list dhcpservers` to check that the VirtualBox DHCP server is disabled on the private network. Only `SrvRouter` should assign IP addresses there by DHCP.
 
-## Inventaire et routage
+## Inventory and routing
 
-Sur l’hôte, ouvrez un terminal à la racine du dépôt. Sous Windows, utilisez WSL ou Git Bash. Choisissez la commande qui correspond à l’opération souhaitée.
+On the host, open a terminal at the root of the repository. On Windows, use WSL or Git Bash. Choose the command that matches what you want to do.
 
 ```sh
-# Dresser l’inventaire des VM et configurer l’envoi des journaux à SrvLog
+# List the VMs and configure them to send their logs to SrvLog
 ./script_install/inventory_vms.sh
 
-# Enregistrer l’inventaire sans modifier la configuration des journaux
-./script_install/inventory_vms.sh --inventory-only --csv inventaire.csv
+# Save the inventory without changing the log configuration
+./script_install/inventory_vms.sh --inventory-only --csv inventory.csv
 
-# Faire passer le trafic Internet des VM par SrvRouter
+# Route the VMs’ Internet traffic through SrvRouter
 ./script_install/route_via_router.sh
 
-# Rétablir l’accès direct à Internet pour DevC
+# Restore direct Internet access for DevC
 ./script_install/route_via_router.sh --undo DevC
 ```
 
-Après avoir activé le routage, laissez `SrvRouter` en marche pour que les VM concernées conservent leur accès à Internet. Les requêtes DNS et les connexions SSH continuent de passer par l’interface NAT de Vagrant.
+Once routing is enabled, keep `SrvRouter` running so that the VMs concerned keep their Internet access. DNS queries and SSH connections still go through the Vagrant NAT interface.
 
-## Accès aux services web
+## Access to web services
 
-Les adresses ci-dessous ne fonctionnent que sur l’hôte. Pour accéder à un service, démarrez `SrvRouter` et la VM qui héberge ce service. Si vous modifiez les règles de redirection dans la liste `WEB_FORWARDS` du fichier `vagrantfile`, exécutez `vagrant reload --provision SrvRouter`.
+The addresses below only work on the host. To reach a service, start `SrvRouter` and the VM that hosts the service. If you change the forwarding rules in the `WEB_FORWARDS` list of the `vagrantfile`, run `vagrant reload --provision SrvRouter`.
 
-| Adresse sur l’hôte | Service |
+| Address on the host | Service |
 |---|---|
 | `http://localhost:8080` | Jenkins |
 | `http://localhost:8081` | GitLab |
@@ -159,11 +159,11 @@ Les adresses ci-dessous ne fonctionnent que sur l’hôte. Pour accéder à un s
 | `http://localhost:9090` | Prometheus |
 | `http://localhost:3001` | Redmine |
 | `http://localhost:8088` | OpenMediaVault |
-| `http://localhost:8000` | page d’accueil des serveurs |
+| `http://localhost:8000` | server home page |
 
-## Développement et tests
+## Development and testing
 
-Les tests C++ utilisent Catch2 v2 (paquet Debian `catch2`). Pour compiler un projet CMake et lancer ses tests, exécutez les commandes suivantes à la racine du projet.
+The C++ tests use Catch2 v2 (Debian package `catch2`). To build a CMake project and run its tests, run the following commands at the root of the project.
 
 ```sh
 cmake -S . -B build
@@ -171,14 +171,14 @@ cmake --build build
 cd build && ctest --output-on-failure
 ```
 
-`DevC` fournit Valgrind ainsi que les outils AddressSanitizer et UndefinedBehaviorSanitizer de GCC et de Clang. Le script suivant active ces deux derniers outils lors de la compilation.
+`DevC` provides Valgrind as well as the AddressSanitizer and UndefinedBehaviorSanitizer tools of GCC and Clang. The following script enables these last two tools at build time.
 
 ```sh
 envdev-sanitize-build /chemin/source /chemin/build
 ```
 
-## Sécurité et limites
+## Security and limitations
 
-Le dépôt ne contient aucun secret de production. Avant toute utilisation en dehors d’un réseau local de confiance, remplacez les mots de passe par défaut et vérifiez quels services sont exposés sur le réseau.
+The repository contains no production secrets. Before using it outside a trusted local network, replace the default passwords and check which services are exposed on the network.
 
-Le registre Docker privé (`install_srvregistry.sh`) n’est pas intégré à la configuration Ansible.
+The private Docker registry (`install_srvregistry.sh`) is not part of the Ansible configuration.

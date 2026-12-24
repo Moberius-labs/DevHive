@@ -2,7 +2,7 @@
 
 [Français](HOWTO.md) · **English** · [Deutsch](HOWTO_DE.md) · [Español](HOWTO_ES.md)
 
-[Overview](../README_EN.md) · [Detailed description](DETAILS_EN.md) · [Repository inventory](REPOSITORY_INVENTORY_EN.md)
+[Overview](../README.md) · [Detailed description](DETAILS_EN.md) · [Repository inventory](REPOSITORY_INVENTORY_EN.md)
 
 In this guide, the **host** is the computer on which you run Vagrant. Vagrant creates **virtual machines** (VMs) on it that run Debian.
 
