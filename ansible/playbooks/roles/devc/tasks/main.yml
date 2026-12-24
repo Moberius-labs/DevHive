@@ -1,0 +1,108 @@
+---
+- name: Install the development toolchain
+  ansible.builtin.apt:
+    name:
+      - build-essential
+      - clang
+      - cmake
+      - ninja-build
+      - pkg-config
+      - dkms
+      - default-jdk
+      - python3-venv
+      - python3-dev
+      - catch2
+      - libcriterion-dev
+      - libcppunit-dev
+      - cppcheck
+      - valgrind
+      - gdb
+      - lcov
+      - doxygen
+      - graphviz
+      - libsdl2-dev
+      - libopencv-dev
+      - nodejs
+      - npm
+      - htop
+      - tmux
+      - clang-format
+      - clang-tidy
+      - clangd
+      - gdbserver
+      - strace
+      - ltrace
+      - lldb
+      - ccache
+      - bear
+      - gcovr
+      - linux-perf
+      - heaptrack
+      - shellcheck
+      - ansible-lint
+      - yamllint
+      - pre-commit
+      - wget
+      - unzip
+      - jq
+      - ripgrep
+      - rsync
+      - tcpdump
+    state: present
+
+- name: Configure the compiler sanitizers
+  ansible.builtin.copy:
+    dest: /etc/profile.d/envdev-sanitizers.sh
+    mode: "0644"
+    content: |
+      # AddressSanitizer and UndefinedBehaviorSanitizer defaults for envdev builds.
+      export ENVDEV_SAN_CFLAGS="-fno-omit-frame-pointer -fsanitize=address,undefined"
+      export ENVDEV_SAN_CXXFLAGS="-fno-omit-frame-pointer -fsanitize=address,undefined"
+      export ENVDEV_SAN_LDFLAGS="-fsanitize=address,undefined"
+      export ASAN_OPTIONS="detect_leaks=1:halt_on_error=1"
+      export UBSAN_OPTIONS="halt_on_error=1:print_stacktrace=1"
+
+- name: Install the build script for the sanitizers
+  ansible.builtin.copy:
+    dest: /usr/local/bin/envdev-sanitize-build
+    mode: "0755"
+    content: |
+      #!/usr/bin/env bash
+      set -euo pipefail
+      source /etc/profile.d/envdev-sanitizers.sh
+      cmake -S "${1:-.}" -B "${2:-build/sanitize}" \
+        -DCMAKE_C_FLAGS="$ENVDEV_SAN_CFLAGS" \
+        -DCMAKE_CXX_FLAGS="$ENVDEV_SAN_CXXFLAGS" \
+        -DCMAKE_EXE_LINKER_FLAGS="$ENVDEV_SAN_LDFLAGS" \
+        -DCMAKE_SHARED_LINKER_FLAGS="$ENVDEV_SAN_LDFLAGS"
+      cmake --build "${2:-build/sanitize}" -j"$(nproc)"
+
+- name: Create the Python virtual environment for development
+  ansible.builtin.command:
+    cmd: python3 -m venv /home/vagrant/.venv/envdev
+    creates: /home/vagrant/.venv/envdev/bin/python
+  become_user: vagrant
+
+- name: Install Python development packages
+  ansible.builtin.pip:
+    name:
+      - paramiko
+      - PyYAML
+      - Jinja2
+      - Django
+      - robotframework
+      - numpy
+      - pytest
+      - ruff
+    virtualenv: /home/vagrant/.venv/envdev
+  become_user: vagrant
+
+- name: Install Docker
+  ansible.builtin.include_role:
+    name: docker
+
+- name: Let vagrant use Docker without sudo
+  ansible.builtin.user:
+    name: vagrant
+    groups: docker
+    append: true

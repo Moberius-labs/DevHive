@@ -1,0 +1,89 @@
+{
+    // Use IntelliSense to learn about possible attributes.
+    // Hover to view descriptions of existing attributes.
+    // For more information, visit https://go.microsoft.com/fwlink/?linkid=830387
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "C/C++ Launch",
+            "type": "cppdbg",
+            "args": [],
+            "request": "launch",
+            "program": "${workspaceFolder}/bin/main",
+           // "program": "${fileDirname}\${fileBasenameNoExtension}.exe",
+            "stopAtEntry": false,
+            "cwd": "${workspaceFolder}",
+            "envFile": "${workspaceFolder}/.env",
+            "environment" :[],
+            "externalConsole": false, // Set this to true to display output in a separate console.
+            "customLaunchSetupCommands": [
+              { "text": "target-run", "description": "Run the target", "ignoreFailures": false }
+            ],
+            "preLaunchTask": "g++.exe build active file",
+            "launchCompleteCommand": "exec-run",
+            "linux": {
+              "MIMode": "gdb",
+              "miDebuggerPath": "/usr/bin/gdb"
+            },
+            "osx": {
+              "MIMode": "lldb"
+            },
+            "windows": {
+              "MIMode": "gdb",
+              "miDebuggerPath": "C:\\MinGw\\bin\\gdb.exe"
+            },
+
+          },
+          {
+            "name": "(gdb) Launch Valgrind",
+            "type": "cppdbg",
+            "args": [],
+            "request": "launch",
+            "program": "${workspaceFolder}/bin/main",
+           // "program": "${fileDirname}\${fileBasenameNoExtension}.exe",
+            "stopAtEntry": false,
+            "cwd": "${workspaceFolder}",
+            "envFile": "${workspaceFolder}/.env",
+            "environment" :[],
+            "externalConsole": false, // Set this to true to display output in a separate console.
+            "customLaunchSetupCommands": [
+              { "text": "target-run", "description": "Run the target", "ignoreFailures": false }
+            ],
+            
+            "launchCompleteCommand": "exec-run",
+            //"preLaunchTask": "g++.exe build active file",
+            "preLaunchTask": "VGDB Get PID",
+            "linux": {
+              "MIMode": "gdb",
+              "miDebuggerPath": "/usr/bin/gdb",
+              "miDebuggerArgs": "-ex='target remote  | /usr/lib64/valgrind/../../bin/vgdb --poid 65559' "
+            },
+            "osx": {
+              "MIMode": "lldb"
+            },
+            "windows": {
+              "MIMode": "gdb",
+              "miDebuggerPath": "C:\\MinGw\\bin\\gdb.exe"
+            },
+            "type": "shell",
+            "label": "VGDB Get PID",
+            "command":"/usr/bin/grep",
+            "args": [
+                "-oP",
+                "-m",
+                "-1",
+                "\"(?<=pid=)[\\d]+\"",
+                "${workspaceFolder}/trace.log",
+                "${workspaceFolder}/.pid",    
+
+            ],
+             
+            
+            
+
+          }
+       
+    
+
+    ]
+}

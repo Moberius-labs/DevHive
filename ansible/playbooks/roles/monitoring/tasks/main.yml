@@ -1,0 +1,77 @@
+---
+- name: Install Docker
+  ansible.builtin.include_role:
+    name: docker
+
+- name: Create monitoring configuration directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - /opt/envdev-monitoring
+    - /opt/envdev-monitoring/prometheus
+    - /opt/envdev-monitoring/grafana/provisioning/datasources
+
+- name: Configure Prometheus
+  ansible.builtin.copy:
+    dest: /opt/envdev-monitoring/prometheus/prometheus.yml
+    mode: "0644"
+    content: |
+      global:
+        scrape_interval: 15s
+      scrape_configs:
+        - job_name: prometheus
+          static_configs:
+            - targets: ["localhost:9090"]
+
+- name: Configure Prometheus as a data source for Grafana
+  ansible.builtin.copy:
+    dest: /opt/envdev-monitoring/grafana/provisioning/datasources/prometheus.yml
+    mode: "0644"
+    content: |
+      apiVersion: 1
+      datasources:
+        - name: Prometheus
+          type: prometheus
+          access: proxy
+          url: http://prometheus:9090
+          isDefault: true
+
+- name: Create the Docker Compose configuration for monitoring
+  ansible.builtin.copy:
+    dest: /opt/envdev-monitoring/compose.yaml
+    mode: "0644"
+    content: |
+      services:
+        prometheus:
+          image: prom/prometheus:latest
+          restart: unless-stopped
+          ports:
+            - "9090:9090"
+          volumes:
+            - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+            - prometheus_data:/prometheus
+
+        grafana:
+          image: grafana/grafana:latest
+          restart: unless-stopped
+          ports:
+            - "3000:3000"
+          environment:
+            GF_SECURITY_ADMIN_USER: "{{ grafana_admin_user | default('admin') }}"
+            GF_SECURITY_ADMIN_PASSWORD: "{{ grafana_admin_password | default('change-me') }}"
+          volumes:
+            - ./grafana/provisioning:/etc/grafana/provisioning:ro
+            - grafana_data:/var/lib/grafana
+
+      volumes:
+        prometheus_data:
+        grafana_data:
+
+- name: Start monitoring services
+  ansible.builtin.command:
+    cmd: docker compose up -d
+  args:
+    chdir: /opt/envdev-monitoring
+  changed_when: true

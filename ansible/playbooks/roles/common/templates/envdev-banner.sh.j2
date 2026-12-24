@@ -1,0 +1,73 @@
+# {{ ansible_managed }}
+# Banner displayed when an interactive session opens on the VM.
+# Languages: fr, en, de, es. To force yours: echo de > ~/.envdev_lang
+
+envdev_banner() {
+  # Account language, then that of the SSH connection, then that of the host.
+  lang=$(cat "$HOME/.envdev_lang" 2>/dev/null)
+  if [ -z "$lang" ]; then
+    lang=${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}
+    # The system default says nothing about the user.
+    [ "$lang" = "$(. /etc/default/locale 2>/dev/null; echo "${LANG:-}")" ] && lang=""
+  fi
+  case $lang in fr*|en*|de*|es*) ;; *) lang='{{ host_language | default("fr", true) }}' ;; esac
+
+  case $lang in
+    en*)
+      title='A complete software development environment on Vagrant'
+      l1='Machine'; l2='Purpose'; l3='Folders'; l4='Servers'
+      usage='{{ envdev_vm_usages[target_role].en }}'
+      work='work'; common='common share'; copy='copy of the repository'; home='home page' ;;
+    de*)
+      title='Eine vollständige Softwareentwicklungsumgebung mit Vagrant'
+      l1='Maschine'; l2='Zweck   '; l3='Ordner  '; l4='Server  '
+      usage='{{ envdev_vm_usages[target_role].de }}'
+      work='Arbeit'; common='gemeinsame Freigabe'; copy='Kopie des Repositorys'; home='Startseite' ;;
+    es*)
+      title='Un entorno completo de desarrollo de software con Vagrant'
+      l1='Máquina   '; l2='Uso       '; l3='Carpetas  '; l4='Servidores'
+      usage='{{ envdev_vm_usages[target_role].es }}'
+      work='trabajo'; common='recurso común'; copy='copia del repositorio'; home='página de inicio' ;;
+    *)
+      title='Un environnement de développement logiciel complet sous Vagrant'
+      l1='Machine '; l2='Usage   '; l3='Dossiers'; l4='Serveurs'
+      usage='{{ envdev_vm_usages[target_role].fr }}'
+      work='travail'; common='partage commun'; copy='copie du dépôt'; home='page d’accueil' ;;
+  esac
+{% if target_role in ['devc', 'test'] %}
+  folders="~/Devel ($work), /mnt/nas ($common)"
+{% elif target_role == 'nas' %}
+  folders="/vagrant ($copy)"
+{% else %}
+  folders="/mnt/nas ($common)"
+{% endif %}
+
+  # Colours, unless the terminal does not support them or NO_COLOR is set.
+  e=$(printf '\033')
+  c1="${e}[1;36m"; c2="${e}[1;34m"; c3="${e}[1;35m"; hi="${e}[1;33m"; key="${e}[32m"; off="${e}[0m"
+  case ${TERM:-dumb} in dumb) NO_COLOR=${NO_COLOR:-1} ;; esac
+  if [ -n "${NO_COLOR:-}" ]; then c1=; c2=; c3=; hi=; key=; off=; fi
+
+  cat <<EOF
+
+${c1} ____             _   _ _${off}
+${c2}|  _ \\  _____   _| | | (_)_   _____${off}
+${c2}| | | |/ _ \\ \\ / / |_| | \\ \\ / / _ \\${off}
+${c3}| |_| |  __/\\ V /|  _  | |\\ V /  __/${off}
+${c3}|____/ \\___| \\_/ |_| |_|_| \\_/ \\___|${off}
+
+ ${hi}${title}${off}
+
+ ${key}${l1}${off}  {{ target_hostname }} ({{ vm_address }})
+ ${key}${l2}${off}  ${usage}
+ ${key}${l3}${off}  ${folders}
+ ${key}${l4}${off}  http://192.168.47.15 (${home})
+
+EOF
+}
+
+# Nothing for commands and file copies (vagrant ssh -c, scp).
+case $- in
+  *i*) if [ -t 1 ]; then (envdev_banner); fi ;;
+esac
+unset -f envdev_banner

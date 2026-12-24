@@ -1,0 +1,68 @@
+---
+- name: Install Docker
+  ansible.builtin.include_role:
+    name: docker
+
+- name: Raise the virtual memory map limit for Elasticsearch
+  ansible.builtin.copy:
+    dest: /etc/sysctl.d/99-envdev-sonarqube.conf
+    mode: "0644"
+    content: "vm.max_map_count=262144\n"
+
+- name: Apply the new virtual memory map limit
+  ansible.builtin.command:
+    cmd: sysctl --system
+  changed_when: true
+
+- name: Create the SonarQube deployment directory
+  ansible.builtin.file:
+    path: /opt/envdev-sonarqube
+    state: directory
+    mode: "0755"
+
+- name: Create the Docker Compose configuration for SonarQube
+  ansible.builtin.copy:
+    dest: /opt/envdev-sonarqube/compose.yaml
+    mode: "0644"
+    content: |
+      services:
+        database:
+          image: postgres:16
+          restart: unless-stopped
+          environment:
+            POSTGRES_DB: sonar
+            POSTGRES_USER: sonar
+            POSTGRES_PASSWORD: ${SONAR_DB_PASSWORD:-sonar}
+          volumes:
+            - postgresql:/var/lib/postgresql/data
+
+        sonarqube:
+          image: sonarqube:lts-community
+          depends_on:
+            - database
+          restart: unless-stopped
+          ports:
+            - "9000:9000"
+          environment:
+            SONAR_JDBC_URL: jdbc:postgresql://database:5432/sonar
+            SONAR_JDBC_USERNAME: sonar
+            SONAR_JDBC_PASSWORD: ${SONAR_DB_PASSWORD:-sonar}
+          volumes:
+            - sonarqube_data:/opt/sonarqube/data
+            - sonarqube_extensions:/opt/sonarqube/extensions
+            - sonarqube_logs:/opt/sonarqube/logs
+
+      volumes:
+        postgresql:
+        sonarqube_data:
+        sonarqube_extensions:
+        sonarqube_logs:
+
+- name: Start SonarQube
+  ansible.builtin.command:
+    cmd: docker compose up -d
+  args:
+    chdir: /opt/envdev-sonarqube
+  environment:
+    SONAR_DB_PASSWORD: "{{ sonarqube_db_password | default('sonar') }}"
+  changed_when: true

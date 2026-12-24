@@ -1,0 +1,12 @@
+---
+- name: Provision the envdev virtual machine
+  hosts: all
+  gather_facts: true
+  tasks:
+    - name: Apply the common configuration
+      ansible.builtin.include_role:
+        name: common
+
+    - name: Apply the machine-specific configuration
+      ansible.builtin.include_role:
+        name: "{{ target_role }}"

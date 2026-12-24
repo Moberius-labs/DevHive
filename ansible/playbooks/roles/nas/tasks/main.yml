@@ -1,0 +1,132 @@
+---
+# Prepare SSH and DNS before OpenMediaVault 8 takes over their configuration on Debian 13.
+
+# OpenMediaVault restricts SSH access to members of the "root" and "_ssh" groups.
+# The vagrant account needs access for "vagrant ssh" and "vagrant provision".
+- name: Ensure the SSH group exists
+  ansible.builtin.group:
+    name: _ssh
+    system: true
+
+- name: Preserve SSH access for the vagrant account
+  ansible.builtin.user:
+    name: vagrant
+    groups: _ssh
+    append: true
+
+# systemd-resolved must have working DNS servers as soon as it is installed.
+- name: Read the current DNS servers
+  ansible.builtin.command:
+    cmd: awk '/^nameserver/ && $2 !~ /^127\./ {print $2}' /etc/resolv.conf
+  register: current_dns
+  changed_when: false
+
+- name: Create the systemd-resolved configuration directory
+  ansible.builtin.file:
+    path: /etc/systemd/resolved.conf.d
+    state: directory
+    mode: "0755"
+
+- name: Keep the current DNS servers for systemd-resolved
+  ansible.builtin.copy:
+    dest: /etc/systemd/resolved.conf.d/envdev.conf
+    mode: "0644"
+    content: |
+      [Resolve]
+      DNS={{ current_dns.stdout_lines | join(' ') }}
+  when: current_dns.stdout_lines | length > 0
+
+- name: Install OpenMediaVault prerequisites
+  ansible.builtin.apt:
+    name:
+      - systemd-resolved
+      - psmisc
+      - gnupg
+    state: present
+
+- name: Start systemd-resolved
+  ansible.builtin.service:
+    name: systemd-resolved
+    enabled: true
+    state: restarted
+
+- name: Download the OpenMediaVault repository key
+  ansible.builtin.get_url:
+    url: https://packages.openmediavault.org/public/archive.key
+    dest: /tmp/openmediavault.asc
+    mode: "0644"
+
+- name: Convert the OpenMediaVault repository key to binary format
+  ansible.builtin.command:
+    cmd: gpg --batch --yes --dearmor -o /usr/share/keyrings/openmediavault-archive-keyring.gpg /tmp/openmediavault.asc
+    creates: /usr/share/keyrings/openmediavault-archive-keyring.gpg
+
+- name: Configure the OpenMediaVault repository
+  ansible.builtin.copy:
+    dest: /etc/apt/sources.list.d/openmediavault.list
+    mode: "0644"
+    content: "deb [signed-by=/usr/share/keyrings/openmediavault-archive-keyring.gpg] https://packages.openmediavault.org/public synchrony main\n"
+
+- name: Install OpenMediaVault
+  ansible.builtin.apt:
+    name: openmediavault
+    state: present
+    update_cache: true
+    install_recommends: false
+    dpkg_options: "force-confdef,force-confold"
+  environment:
+    LANG: C.UTF-8
+
+- name: Import the current system settings into OpenMediaVault
+  ansible.builtin.shell:
+    cmd: omv-confdb populate && touch /var/lib/envdev-omv-populated
+    creates: /var/lib/envdev-omv-populated
+
+- name: Ensure the OpenMediaVault engine is running
+  ansible.builtin.service:
+    name: openmediavault-engined
+    enabled: true
+    state: started
+
+# Only a completely blank disk is ever formatted.
+- name: Prepare the data disk
+  ansible.builtin.shell:
+    cmd: |
+      set -eu
+      dev=$(blkid -L omvdata || true)
+      if [ -z "$dev" ]; then
+        blank=""
+        for d in $(lsblk -e 2,11 -dnpo NAME,TYPE | awk '$2 == "disk" {print $1}'); do
+          if [ "$(lsblk -no NAME "$d" | wc -l)" -eq 1 ] && ! blkid "$d" >/dev/null; then
+            blank="$blank $d"
+          fi
+        done
+        set -- $blank
+        [ $# -eq 1 ] || { echo "Expected exactly one blank disk. Candidates found: $blank" >&2; exit 1; }
+        mkfs.ext4 -q -L omvdata "$1"
+        dev=$1
+        echo FORMATTED
+      fi
+      blkid -s UUID -o value "$dev"
+  register: data_disk
+  changed_when: "'FORMATTED' in data_disk.stdout"
+
+- name: Create the shared folders and NFS exports
+  ansible.builtin.script:
+    cmd: omv_shares.py {{ data_disk.stdout_lines | last }} {{ omv_shares | to_json | quote }}
+    executable: python3
+  vars:
+    omv_shares:
+      data: "{{ vm_hosts | rejectattr('hostname', 'equalto', target_hostname) | map(attribute='ip') | list }}"
+      dev: "{{ vm_hosts | selectattr('hostname', 'equalto', 'DevC') | map(attribute='ip') | list }}"
+      test: "{{ vm_hosts | selectattr('hostname', 'equalto', 'SrvTest') | map(attribute='ip') | list }}"
+  register: omv_result
+  changed_when: "'CHANGED' in omv_result.stdout"
+
+# Use the OpenMediaVault API to set the NTP server because OpenMediaVault manages chrony.conf.
+- name: Synchronize the NAS clock with the envdev NTP server
+  ansible.builtin.script:
+    cmd: omv_ntp.py {{ router_address | default('192.168.47.254') }}
+    executable: python3
+  register: omv_ntp
+  changed_when: "'CHANGED' in omv_ntp.stdout"

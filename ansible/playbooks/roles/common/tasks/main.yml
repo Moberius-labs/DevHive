@@ -1,0 +1,185 @@
+---
+- name: Update the APT cache
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Install base packages
+  ansible.builtin.apt:
+    name:
+      - ca-certificates
+      - curl
+      - git
+      - vim
+      - tree
+      - net-tools
+      - telnet
+      - python3-pip
+      - sshpass
+      - nfs-common
+      - sudo
+      - cloud-guest-utils
+    state: present
+
+# growpart returns 1 if the partition cannot grow any further and 2 on error.
+- name: Expand the root file system to fill the disk
+  ansible.builtin.shell:
+    cmd: |
+      set -eu
+      root=$(findmnt -no SOURCE /)
+      [ -e "/sys/class/block/${root##*/}/partition" ] || exit 0
+      disk=/dev/$(lsblk -no PKNAME "$root")
+      part=$(cat "/sys/class/block/${root##*/}/partition")
+      rc=0
+      growpart "$disk" "$part" || rc=$?
+      [ "$rc" -le 1 ]
+      resize2fs "$root"
+  register: grow_root
+  changed_when: "'CHANGED:' in grow_root.stdout"
+
+# Swap helps the VMs handle temporary spikes in memory usage.
+- name: Add a 1 GB swap file when the box has no swap
+  ansible.builtin.shell:
+    cmd: |
+      set -eu
+      [ "$(wc -l < /proc/swaps)" -le 1 ] || exit 0
+      [ -f /swapfile ] || fallocate -l 1G /swapfile
+      chmod 600 /swapfile
+      mkswap /swapfile
+      swapon /swapfile
+      grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+      echo CHANGED
+  register: swap_file
+  changed_when: "'CHANGED' in swap_file.stdout"
+
+- name: Add the VMs to /etc/hosts
+  ansible.builtin.lineinfile:
+    path: /etc/hosts
+    regexp: "^{{ item.ip | regex_escape }}\\s"
+    line: "{{ item.ip }} {{ item.hostname }}"
+  loop: "{{ vm_hosts }}"
+
+- name: Ensure the mober account exists
+  ansible.builtin.user:
+    name: mober
+    shell: /bin/bash
+    create_home: true
+    groups: sudo
+    append: true
+
+# Mount shares on first access so that the VMs can boot even when SrvNas is down.
+# All clients mount "data". DevC and SrvTest also mount their own working directories.
+- name: Mount the NAS shares on demand
+  when: target_role != 'nas'
+  vars:
+    workspaces: { devc: dev, test: test }
+    nas_mounts: >-
+      {{ [{'path': '/mnt/nas', 'share': 'data', 'user': 'root'}]
+         + ([{'path': '/home/vagrant/Devel', 'share': workspaces[target_role], 'user': 'vagrant'}]
+            if target_role in workspaces else []) }}
+  block:
+    - name: Create NAS mount points
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: directory
+      become_user: "{{ item.user }}"
+      loop: "{{ nas_mounts }}"
+
+    # NFSv4 paths are relative to the OpenMediaVault export root.
+    - name: List the NAS shares in /etc/fstab
+      ansible.builtin.lineinfile:
+        path: /etc/fstab
+        regexp: "\\s{{ item.path }}\\s"
+        line: "{{ nas_address | default('192.168.47.13') }}:/{{ item.share }} {{ item.path }} nfs4 x-systemd.automount,_netdev,nofail 0 0"
+      loop: "{{ nas_mounts }}"
+
+    - name: Start NAS automounts
+      ansible.builtin.systemd_service:
+        name: "{{ item.path[1:] | replace('/', '-') }}.automount"
+        state: started
+        daemon_reload: true
+      loop: "{{ nas_mounts }}"
+
+# Each VM queues up to 200 MB of logs on disk while SrvLog is unavailable.
+- name: Forward logs to the central log server
+  when: target_role != 'logs'
+  block:
+    - name: Install rsyslog
+      ansible.builtin.apt:
+        name: rsyslog
+        state: present
+
+    - name: Create the journald configuration directory
+      ansible.builtin.file:
+        path: /etc/systemd/journald.conf.d
+        state: directory
+        mode: "0755"
+
+    - name: Forward journal entries to rsyslog
+      ansible.builtin.copy:
+        dest: /etc/systemd/journald.conf.d/envdev.conf
+        mode: "0644"
+        content: |
+          [Journal]
+          ForwardToSyslog=yes
+      register: journald_conf
+
+    - name: Restart journald
+      ansible.builtin.service:
+        name: systemd-journald
+        state: restarted
+      when: journald_conf.changed
+
+    - name: Configure log forwarding
+      ansible.builtin.copy:
+        dest: /etc/rsyslog.d/90-envdev-forward.conf
+        mode: "0644"
+        content: |
+          *.* action(type="omfwd" target="{{ log_server_address | default('192.168.47.14') }}" port="514" protocol="tcp"
+                     queue.type="LinkedList" queue.filename="envdev_forward" queue.maxDiskSpace="200m"
+                     queue.saveOnShutdown="on" action.resumeRetryCount="-1"
+                     action.resumeInterval="10" action.resumeIntervalMax="60")
+      register: forward_conf
+
+    - name: Ensure rsyslog is running
+      ansible.builtin.service:
+        name: rsyslog
+        enabled: true
+        state: "{{ 'restarted' if forward_conf.changed else 'started' }}"
+
+# The router provides NTP service. OpenMediaVault manages chrony on the NAS.
+- name: Synchronize the VM clock with the envdev NTP server
+  when: target_role not in ['router', 'nas']
+  block:
+    - name: Install chrony
+      ansible.builtin.apt:
+        name: chrony
+        state: present
+
+    - name: Configure the NTP server address
+      ansible.builtin.copy:
+        dest: /etc/chrony/sources.d/envdev.sources
+        mode: "0644"
+        content: "server {{ router_address | default('192.168.47.254') }} iburst prefer\n"
+      register: ntp_source
+
+    - name: Ensure chrony is running
+      ansible.builtin.service:
+        name: chrony
+        enabled: true
+        state: "{{ 'restarted' if ntp_source.changed else 'started' }}"
+
+# The banner picks its language at login. It replaces the static Debian message.
+- name: Show the envdev banner at login
+  ansible.builtin.template:
+    src: envdev-banner.sh.j2
+    dest: /etc/profile.d/envdev-banner.sh
+    mode: "0644"
+  vars:
+    vm_address: "{{ vm_hosts | selectattr('hostname', 'equalto', target_hostname) | map(attribute='ip') | first | default('-') }}"
+
+- name: Empty the static login message
+  ansible.builtin.copy:
+    dest: /etc/motd
+    mode: "0644"
+    content: ""

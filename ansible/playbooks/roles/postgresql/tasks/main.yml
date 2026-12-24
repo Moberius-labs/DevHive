@@ -1,0 +1,60 @@
+---
+- name: Install PostgreSQL
+  ansible.builtin.apt:
+    name:
+      - postgresql
+      - postgresql-client
+      - acl
+    state: present
+
+- name: Create application database roles
+  become_user: postgres
+  ansible.builtin.shell:
+    cmd: |
+      psql -v ON_ERROR_STOP=1 -tc "SELECT 1 FROM pg_roles WHERE rolname='{{ item }}'" |
+      grep -q 1 ||
+      psql -v ON_ERROR_STOP=1 -c "CREATE ROLE {{ item }} LOGIN PASSWORD '{{ (postgresql_passwords | default({}))[item] | default(item) }}';"
+  loop:
+    - vagrant
+    - sonar
+  changed_when: false
+
+- name: Create application databases
+  become_user: postgres
+  ansible.builtin.shell:
+    cmd: |
+      psql -v ON_ERROR_STOP=1 -tc "SELECT 1 FROM pg_database WHERE datname='{{ item.name }}'" |
+      grep -q 1 ||
+      createdb --owner="{{ item.owner }}" "{{ item.name }}"
+  loop:
+    - { name: dev, owner: vagrant }
+    - { name: test, owner: vagrant }
+    - { name: prod, owner: vagrant }
+    - { name: sonar, owner: sonar }
+  changed_when: false
+
+- name: Locate the PostgreSQL configuration files
+  ansible.builtin.shell:
+    cmd: pg_lsclusters --no-header | awk 'NR==1 {print "/etc/postgresql/" $1 "/" $2 "/postgresql.conf"}'
+  register: postgresql_conf
+  changed_when: false
+
+- name: Configure PostgreSQL to listen on private interfaces
+  ansible.builtin.lineinfile:
+    path: "{{ postgresql_conf.stdout }}"
+    regexp: "^#?listen_addresses\\s*=.*"
+    line: "listen_addresses = '*'"
+  register: postgresql_listen
+
+- name: Allow password authentication from the envdev network
+  ansible.builtin.lineinfile:
+    path: "{{ postgresql_conf.stdout | dirname }}/pg_hba.conf"
+    line: "host all all {{ postgresql_allowed_network | default('192.168.47.0/24') }} scram-sha-256"
+  register: postgresql_hba
+
+# PostgreSQL must restart for the new listening address to take effect.
+- name: Ensure PostgreSQL is running
+  ansible.builtin.service:
+    name: postgresql
+    enabled: true
+    state: "{{ 'restarted' if postgresql_listen.changed or postgresql_hba.changed else 'started' }}"

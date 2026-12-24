@@ -1,0 +1,82 @@
+---
+- name: Install GitLab prerequisites
+  ansible.builtin.apt:
+    name:
+      - ca-certificates
+      - curl
+      - openssh-server
+      - perl
+      - tzdata
+    state: present
+
+- name: Download the GitLab repository setup script
+  ansible.builtin.get_url:
+    url: https://packages.gitlab.com/install/repositories/gitlab/gitlab-ce/script.deb.sh
+    dest: /tmp/gitlab_repository_setup.sh
+    mode: "0755"
+
+- name: Configure the GitLab package repository
+  ansible.builtin.command:
+    cmd: /tmp/gitlab_repository_setup.sh
+    creates: /etc/apt/sources.list.d/gitlab_gitlab-ce.list
+
+# Write the low-memory settings from the GitLab documentation before installation
+# so they take effect the first time GitLab runs its configuration process.
+- name: Create the GitLab configuration directory
+  ansible.builtin.file:
+    path: /etc/gitlab
+    state: directory
+    mode: "0775"
+
+- name: Reduce GitLab memory usage
+  ansible.builtin.blockinfile:
+    path: /etc/gitlab/gitlab.rb
+    create: true
+    mode: "0600"
+    marker: "# {mark} envdev low memory"
+    block: |
+      external_url '{{ gitlab_external_url | default('http://192.168.47.9') }}'
+      puma['worker_processes'] = 0
+      sidekiq['concurrency'] = 10
+      prometheus_monitoring['enable'] = false
+      gitlab_rails['env'] = {
+        'MALLOC_CONF' => 'dirty_decay_ms:1000,muzzy_decay_ms:1000'
+      }
+      gitaly['configuration'] = {
+        concurrency: [
+          { 'rpc' => "/gitaly.SmartHTTPService/PostReceivePack", 'max_per_repo' => 3 },
+          { 'rpc' => "/gitaly.SSHService/SSHUploadPack", 'max_per_repo' => 3 },
+        ],
+      }
+      gitaly['env'] = {
+        'MALLOC_CONF' => 'dirty_decay_ms:1000,muzzy_decay_ms:1000',
+        'GITALY_COMMAND_SPAWN_MAX_PARALLEL' => '2'
+      }
+  register: gitlab_rb
+
+- name: Prefer RAM over swap
+  ansible.builtin.copy:
+    dest: /etc/sysctl.d/99-envdev-gitlab.conf
+    mode: "0644"
+    content: "vm.swappiness=10\n"
+  register: gitlab_swappiness
+
+- name: Apply the swap preference
+  ansible.builtin.command:
+    cmd: sysctl --system
+  when: gitlab_swappiness.changed
+  changed_when: true
+
+- name: Install GitLab CE
+  ansible.builtin.apt:
+    name: gitlab-ce
+    state: present
+    update_cache: true
+  environment:
+    EXTERNAL_URL: "{{ gitlab_external_url | default('http://192.168.47.9') }}"
+
+- name: Apply the GitLab configuration
+  ansible.builtin.command:
+    cmd: gitlab-ctl reconfigure
+  when: gitlab_rb.changed
+  changed_when: true

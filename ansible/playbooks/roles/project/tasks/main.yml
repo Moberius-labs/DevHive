@@ -1,0 +1,54 @@
+---
+- name: Install Docker
+  ansible.builtin.include_role:
+    name: docker
+
+- name: Create the configuration directory for project tracking
+  ansible.builtin.file:
+    path: /opt/envdev-project
+    state: directory
+    mode: "0755"
+
+- name: Create the Docker Compose configuration for project tracking
+  ansible.builtin.copy:
+    dest: /opt/envdev-project/compose.yaml
+    mode: "0644"
+    content: |
+      services:
+        database:
+          image: postgres:16
+          restart: unless-stopped
+          environment:
+            POSTGRES_DB: redmine
+            POSTGRES_USER: redmine
+            POSTGRES_PASSWORD: ${REDMINE_DB_PASSWORD:-change-me}
+          volumes:
+            - postgres_data:/var/lib/postgresql/data
+
+        redmine:
+          image: redmine:5
+          depends_on:
+            - database
+          restart: unless-stopped
+          ports:
+            - "3000:3000"
+          environment:
+            REDMINE_DB_POSTGRES: database
+            REDMINE_DB_DATABASE: redmine
+            REDMINE_DB_USERNAME: redmine
+            REDMINE_DB_PASSWORD: ${REDMINE_DB_PASSWORD:-change-me}
+          volumes:
+            - redmine_files:/usr/src/redmine/files
+
+      volumes:
+        postgres_data:
+        redmine_files:
+
+- name: Start project tracking services
+  ansible.builtin.command:
+    cmd: docker compose up -d
+  args:
+    chdir: /opt/envdev-project
+  environment:
+    REDMINE_DB_PASSWORD: "{{ redmine_db_password | default('change-me') }}"
+  changed_when: true

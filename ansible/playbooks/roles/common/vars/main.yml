@@ -1,0 +1,63 @@
+---
+# Texts of the login banner, by role and language.
+envdev_vm_usages:
+  devc:
+    fr: "développement C, C++ et Python, avec Docker"
+    en: "C, C++ and Python development, with Docker"
+    de: "Entwicklung in C, C++ und Python, mit Docker"
+    es: "desarrollo en C, C++ y Python, con Docker"
+  test:
+    fr: "tests et analyses, avec Docker"
+    en: "testing and analysis, with Docker"
+    de: "Tests und Analysen, mit Docker"
+    es: "pruebas y análisis, con Docker"
+  postgresql:
+    fr: "base de données PostgreSQL"
+    en: "PostgreSQL database"
+    de: "PostgreSQL-Datenbank"
+    es: "base de datos PostgreSQL"
+  jenkins:
+    fr: "intégration continue avec Jenkins"
+    en: "continuous integration with Jenkins"
+    de: "kontinuierliche Integration mit Jenkins"
+    es: "integración continua con Jenkins"
+  gitlab:
+    fr: "gestion du code source avec GitLab"
+    en: "source code management with GitLab"
+    de: "Quellcodeverwaltung mit GitLab"
+    es: "gestión del código fuente con GitLab"
+  sonarqube:
+    fr: "qualité du code avec SonarQube"
+    en: "code quality with SonarQube"
+    de: "Codequalität mit SonarQube"
+    es: "calidad del código con SonarQube"
+  monitoring:
+    fr: "supervision avec Prometheus et Grafana"
+    en: "monitoring with Prometheus and Grafana"
+    de: "Überwachung mit Prometheus und Grafana"
+    es: "supervisión con Prometheus y Grafana"
+  project:
+    fr: "suivi des projets avec Redmine"
+    en: "project tracking with Redmine"
+    de: "Projektverfolgung mit Redmine"
+    es: "seguimiento de proyectos con Redmine"
+  nas:
+    fr: "stockage partagé avec OpenMediaVault"
+    en: "shared storage with OpenMediaVault"
+    de: "gemeinsamer Speicher mit OpenMediaVault"
+    es: "almacenamiento compartido con OpenMediaVault"
+  logs:
+    fr: "centralisation des journaux"
+    en: "central log server"
+    de: "zentraler Protokollserver"
+    es: "centralización de los registros"
+  web:
+    fr: "page d’accueil des serveurs"
+    en: "server home page"
+    de: "Startseite der Server"
+    es: "página de inicio de los servidores"
+  router:
+    fr: "NTP, DHCP, DNS et routage"
+    en: "NTP, DHCP, DNS and routing"
+    de: "NTP, DHCP, DNS und Routing"
+    es: "NTP, DHCP, DNS y enrutamiento"

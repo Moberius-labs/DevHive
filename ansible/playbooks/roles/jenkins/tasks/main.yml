@@ -1,0 +1,58 @@
+---
+- name: Install Jenkins prerequisites
+  ansible.builtin.apt:
+    name:
+      - ca-certificates
+      - curl
+      - fontconfig
+      - gnupg
+    state: present
+
+- name: Create the APT key directory
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    mode: "0755"
+
+# Current Jenkins releases need Java 21 or later, which Debian 12 does not ship.
+- name: Download the Adoptium repository key
+  ansible.builtin.get_url:
+    url: https://packages.adoptium.net/artifactory/api/gpg/key/public
+    dest: /etc/apt/keyrings/adoptium.asc
+    mode: "0644"
+
+- name: Configure the Adoptium repository
+  ansible.builtin.copy:
+    dest: /etc/apt/sources.list.d/adoptium.list
+    content: "deb [signed-by=/etc/apt/keyrings/adoptium.asc] https://packages.adoptium.net/artifactory/deb {{ ansible_distribution_release }} main\n"
+    mode: "0644"
+
+- name: Install Java 21
+  ansible.builtin.apt:
+    name: temurin-21-jre
+    state: present
+    update_cache: true
+
+- name: Download the Jenkins repository key
+  ansible.builtin.get_url:
+    url: https://pkg.jenkins.io/debian-stable/jenkins.io-2026.key
+    dest: /etc/apt/keyrings/jenkins-2026.asc
+    mode: "0644"
+
+- name: Configure the Jenkins repository
+  ansible.builtin.copy:
+    dest: /etc/apt/sources.list.d/jenkins.list
+    content: "deb [signed-by=/etc/apt/keyrings/jenkins-2026.asc] https://pkg.jenkins.io/debian-stable binary/\n"
+    mode: "0644"
+
+- name: Install Jenkins
+  ansible.builtin.apt:
+    name: jenkins
+    state: present
+    update_cache: true
+
+- name: Enable Jenkins
+  ansible.builtin.service:
+    name: jenkins
+    enabled: true
+    state: started

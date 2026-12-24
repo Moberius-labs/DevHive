@@ -1,0 +1,143 @@
+---
+# Web server with the DevHive home page, refreshed every minute.
+- name: Install nginx
+  ansible.builtin.apt:
+    name: nginx
+    state: present
+
+- name: Create the portal directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner }}"
+    group: "{{ item.owner }}"
+    mode: "0755"
+  loop:
+    - { path: /usr/local/lib/envdev, owner: root }
+    - { path: /var/www/envdev, owner: www-data }
+
+- name: Install the page generator
+  ansible.builtin.copy:
+    src: envdev_portal.py
+    dest: /usr/local/lib/envdev/envdev_portal.py
+    mode: "0755"
+
+# List the services to display for each server defined in the vagrantfile.
+- name: Describe the servers and their services
+  ansible.builtin.copy:
+    dest: /etc/envdev-portal.json
+    mode: "0644"
+    content: "{{ {'hosts': vm_hosts, 'services': portal_services, 'forwards': web_forwards | default([])} | to_nice_json }}\n"
+  vars:
+    portal_services:
+      Srvbdd: [{ name: PostgreSQL, port: 5432 }]
+      Jenkins: [{ name: Jenkins, port: 8080, web: true }]
+      Gitlab: [{ name: GitLab, port: 80, web: true }]
+      SrvSonar: [{ name: SonarQube, port: 9000, web: true }]
+      SrvMonitoring: [{ name: Grafana, port: 3000, web: true }, { name: Prometheus, port: 9090, web: true }]
+      SrvProject: [{ name: Redmine, port: 3000, web: true }]
+      SrvNas: [{ name: OpenMediaVault, port: 80, web: true }, { name: NFS, port: 2049 }]
+      SrvLog:
+        - port: 514
+          name: { fr: "Journaux (syslog)", en: "Logs (syslog)", de: "Protokolle (syslog)", es: "Registros (syslog)" }
+      SrvRouter:
+        - port: 53
+          name: { fr: "DNS, DHCP et NTP", en: "DNS, DHCP and NTP", de: "DNS, DHCP und NTP", es: "DNS, DHCP y NTP" }
+      SrvWeb:
+        - port: 80
+          web: true
+          name: { fr: Portail, en: Portal, de: Portal, es: Portal }
+
+- name: Install the page generation service
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/envdev-portal.service
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=DevHive home page
+      After=network-online.target
+      Wants=network-online.target
+
+      [Service]
+      Type=oneshot
+      User=www-data
+      ExecStart=/usr/bin/python3 /usr/local/lib/envdev/envdev_portal.py /etc/envdev-portal.json /var/www/envdev
+
+- name: Install the page generation timer
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/envdev-portal.timer
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=Refresh the DevHive home page
+
+      [Timer]
+      OnBootSec=15s
+      OnUnitActiveSec=60s
+      AccuracySec=5s
+
+      [Install]
+      WantedBy=timers.target
+
+- name: Generate the page now
+  ansible.builtin.systemd:
+    name: envdev-portal.service
+    state: started
+    daemon_reload: true
+
+- name: Start the refresh timer
+  ansible.builtin.systemd:
+    name: envdev-portal.timer
+    enabled: true
+    state: started
+
+# "/" serves the first language of the browser that has a page. Without a match,
+# it serves the language of the host. The links in the page open /<language>.html.
+- name: Configure the website
+  ansible.builtin.copy:
+    dest: /etc/nginx/sites-available/envdev
+    mode: "0644"
+    content: |
+      map $http_accept_language $envdev_language {
+          default {{ host_language | default('fr') }};
+      {% for language in ['fr', 'en', 'de', 'es'] %}
+          "~*^(?:(?!\s*(?:fr|en|de|es)\b)[^,]*,)*\s*{{ language }}\b" {{ language }};
+      {% endfor %}
+      }
+
+      server {
+          listen 80 default_server;
+          listen [::]:80 default_server;
+          server_tokens off;
+          root /var/www/envdev;
+          add_header Cache-Control "no-store";
+          add_header Vary "Accept-Language";
+
+          location = / {
+              try_files /$envdev_language.html =404;
+          }
+
+          location / {
+              try_files $uri $uri/ =404;
+          }
+      }
+  register: portal_site
+
+- name: Enable the website
+  ansible.builtin.file:
+    src: /etc/nginx/sites-available/envdev
+    dest: /etc/nginx/sites-enabled/envdev
+    state: link
+  register: portal_link
+
+- name: Disable the default nginx site
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  register: default_site
+
+- name: Ensure nginx is running
+  ansible.builtin.service:
+    name: nginx
+    enabled: true
+    state: "{{ 'restarted' if portal_site.changed or portal_link.changed or default_site.changed else 'started' }}"

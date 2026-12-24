@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="340" viewBox="0 0 1280 340" role="img" aria-labelledby="t d" font-family="Segoe UI, DejaVu Sans, Arial, sans-serif">
+<title id="t">DevHive</title>
+<desc id="d">Eine vollständige Umgebung für Softwareentwicklung mit Vagrant. 12 virtuelle Maschinen: Entwicklung, Tests, Integration, Überwachung.</desc>
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14264f"/><stop offset="0.55" stop-color="#1c2f66"/><stop offset="1" stop-color="#4a2470"/></linearGradient></defs>
+<rect width="1280" height="340" rx="16" fill="url(#bg)"/>
+<rect x="64" y="54" width="46" height="7" rx="3.5" fill="#5cc8ff"/><rect x="118" y="54" width="46" height="7" rx="3.5" fill="#5fe0a0"/><rect x="172" y="54" width="46" height="7" rx="3.5" fill="#ff9d5c"/><rect x="226" y="54" width="46" height="7" rx="3.5" fill="#ff7a90"/><rect x="280" y="54" width="46" height="7" rx="3.5" fill="#c79bff"/><rect x="334" y="54" width="46" height="7" rx="3.5" fill="#ffd75e"/>
+<text x="60" y="142" font-size="84" font-weight="bold"><tspan fill="#5cc8ff">D</tspan><tspan fill="#5fe0a0">e</tspan><tspan fill="#ff9d5c">v</tspan><tspan fill="#ff7a90">H</tspan><tspan fill="#c79bff">i</tspan><tspan fill="#ffd75e">v</tspan><tspan fill="#5cc8ff">e</tspan></text>
+<text x="64" y="194" font-size="25" fill="#ffffff">Eine vollständige Umgebung für</text>
+<text x="64" y="228" font-size="25" fill="#ffffff">Softwareentwicklung mit Vagrant</text>
+<text x="64" y="282" font-size="17" fill="#c3d2ee">12 virtuelle Maschinen: Entwicklung, Tests, Integration, Überwachung</text>
+<rect x="728" y="42" width="492" height="256" rx="10" fill="#0a1226" stroke="#5a72b0" stroke-width="1.5"/>
+<path d="M728 76H1220" stroke="#5a72b0" stroke-width="1.5"/>
+<text x="748" y="65" font-size="14" fill="#c3d2ee">DevHive</text>
+<g font-family="Consolas, DejaVu Sans Mono, monospace" font-size="16">
+<text x="748" y="108" fill="#ffffff"><tspan fill="#ffd75e">$</tspan> vagrant up</text>
+<circle cx="756" cy="137" r="5" fill="#5cc8ff"/><text x="774" y="142" fill="#5cc8ff">DevC</text><text x="884" y="142" fill="#e6edf7">C++, Python, Docker</text>
+<circle cx="756" cy="163" r="5" fill="#5fe0a0"/><text x="774" y="168" fill="#5fe0a0">SrvTest</text><text x="884" y="168" fill="#e6edf7">Catch2, pytest, Valgrind</text>
+<circle cx="756" cy="189" r="5" fill="#ff9d5c"/><text x="774" y="194" fill="#ff9d5c">Gitlab</text><text x="884" y="194" fill="#e6edf7">Quellcode</text>
+<circle cx="756" cy="215" r="5" fill="#ff7a90"/><text x="774" y="220" fill="#ff7a90">Jenkins</text><text x="884" y="220" fill="#e6edf7">kontinuierliche Integration</text>
+<circle cx="756" cy="241" r="5" fill="#c79bff"/><text x="774" y="246" fill="#c79bff">SrvSonar</text><text x="884" y="246" fill="#e6edf7">Codequalität</text>
+<circle cx="756" cy="267" r="5" fill="#ffd75e"/><text x="774" y="272" fill="#ffd75e">SrvNas</text><text x="884" y="272" fill="#e6edf7">gemeinsamer Speicher</text>
+</g>
+</svg>

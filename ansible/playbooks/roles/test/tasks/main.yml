@@ -1,0 +1,42 @@
+---
+- name: Install the testing tools
+  ansible.builtin.apt:
+    name:
+      - build-essential
+      - cmake
+      - ninja-build
+      - pkg-config
+      - catch2
+      - libcriterion-dev
+      - libcppunit-dev
+      - cppcheck
+      - valgrind
+      - gdb
+      - lcov
+      - gcovr
+      - python3-venv
+    state: present
+
+- name: Create the Python virtual environment for testing
+  ansible.builtin.command:
+    cmd: python3 -m venv /home/vagrant/.venv/envdev
+    creates: /home/vagrant/.venv/envdev/bin/python
+  become_user: vagrant
+
+- name: Install Python test packages
+  ansible.builtin.pip:
+    name:
+      - pytest
+      - robotframework
+    virtualenv: /home/vagrant/.venv/envdev
+  become_user: vagrant
+
+- name: Install Docker
+  ansible.builtin.include_role:
+    name: docker
+
+- name: Let vagrant use Docker without sudo
+  ansible.builtin.user:
+    name: vagrant
+    groups: docker
+    append: true

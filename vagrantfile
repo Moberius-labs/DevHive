@@ -1,0 +1,446 @@
+# -*- mode : ruby -*- 
+# vi : set ft=ruby :  
+# winget install --id Git.Git -e --source winget
+# Automatic update of the VirtualBox guest tools by Vagrant.
+# vagrant plugin install vagrant-hostsupdater
+# vagrant plugin install vagrant-scp
+# vagrant plugin install vagrant-faster
+
+# API version used by this configuration file.
+VAGRANTFILE_API_VERSION="2"
+# Before Vagrant 2.4.0, config.vm.disk is ignored without VAGRANT_EXPERIMENTAL=disks.
+Vagrant.require_version ">= 2.4.0"
+MACHINE_HOSTNAME="redmine.local"
+etcHosts=" "
+
+# Support for external YAML configuration files.
+require 'yaml'
+
+# Example of loading the VM configuration
+# servers = YAML.load_file('servers.yaml')
+  
+script_DEVC=[
+  "tools_python_install_devC.sh",
+  "install_libs_devC.sh", 
+  "tools_test_install_devC.sh",
+  "tools_param_env_install_devC.sh",
+]
+
+script_Jenkins=[
+  "install_p1jenkins.sh",
+]
+
+script_Gitlab=[
+  "install_srvgitlab.sh",
+]
+
+script_Srvbdd=[
+  "install_srvbdd.sh",
+]
+
+script_Srvtest=[
+ # "install_srvtest.sh",
+  "tools_test_install_devC.sh",
+]
+
+script_Sonarqube=[
+]
+
+script_Monitoring=[
+]
+
+script_Project=[
+]
+
+script_Nas=[
+]
+
+script_Log=[
+]
+
+script_Router=[
+]
+
+script_Web=[
+]
+
+# Host language (fr, en, de or es), used by the login banner of the VMs.
+# Set the ENVDEV_LANG variable to force a language; French is the default.
+require "rbconfig"
+def host_language
+  names = %w[ENVDEV_LANG LC_ALL LC_MESSAGES LANG].map { |name| ENV[name] }
+  if RbConfig::CONFIG["host_os"] =~ /mswin|mingw/
+    names << `reg query "HKCU\\Control Panel\\International" /v LocaleName 2>NUL`[/REG_SZ\s+(\S+)/, 1]
+  end
+  names.compact.map { |name| name[0, 2].downcase }.find { |code| %w[fr en de es].include?(code) } || "fr"
+end
+HOST_LANGUAGE = host_language
+
+# SrvRouter provides access to all the web services.
+# Each entry has the format [port shared by the router and the host, VM, service port].
+WEB_FORWARDS = [
+  [8080, "Jenkins", 8080],
+  [8081, "Gitlab", 80],
+  [9000, "SrvSonar", 9000],
+  [3000, "SrvMonitoring", 3000],
+  [9090, "SrvMonitoring", 9090],
+  [3001, "SrvProject", 3000],
+  [8088, "SrvNas", 80],
+  [8000, "SrvWeb", 80],
+]
+
+
+
+machines=[
+  {
+    :hostname => "DevC",
+    :ip => "192.168.47.5",
+    :box => "debian/bookworm64",
+    :ram => 4096,
+    :cpu => 6,
+    :cpuexecutioncap => 100,
+    :disksize => '100GB',
+    :base_mac => "022185D0490D",
+    :natdnshostresolver1 => "on",
+    :natdnsproxy1 => "on",
+    :primary => true,
+    :ansible_role => "devc",
+    :files => script_DEVC,
+    :type => "VM",
+    :nictype1 => "virtio",
+    :ioapic  => "on",
+    :gui => "false",
+    :nt_fwrd_actif => "off",
+    :nt_fwrd => [ [8085,8080],[5000,50000] ],
+    :hd_share =>[ [".", "/vagrant", "rsync",[".git/"]] ],
+    :Private_Net => "on",
+  },
+  {
+    :hostname => "SrvTest",
+    :ip => "192.168.47.6",
+    :box => "debian/bookworm64",
+    :ram => 1024,
+    :cpu => 2,
+    :cpuexecutioncap => 100,
+    :disksize => '20GB',
+    :base_mac => "022185D04935",
+    :natdnshostresolver1 => "on",
+    :natdnsproxy1 => "on",
+    :primary =>  false,
+    :ansible_role => "test",
+    :files => script_Srvtest,
+    :type => "VM",
+    :nictype1 => "virtio",
+    :ioapic  => "on",
+    :gui => "false",
+    :nt_fwrd_actif => "off",
+    :nt_fwrd => [ [8086,8080],[5000,50000] ],
+    :hd_share =>[ [".", "/vagrant", "rsync",[".git/"]] ],
+    :Private_Net => "on",
+  } ,
+  {
+    :hostname => "Srvbdd",
+    :ip => "192.168.47.7",
+    :box => "debian/bookworm64",
+    :ram => 512,
+    :cpu => 2,
+    :cpuexecutioncap => 100,
+    :disksize => '20GB',
+    :base_mac => "022185D04925",
+    :natdnshostresolver1 => "on",
+    :natdnsproxy1 => "on",
+    :primary => false,
+    :ansible_role => "postgresql",
+    :files => script_Srvbdd,
+    :type => "VM",
+    :nictype1 => "virtio",
+    :ioapic  => "on",
+    :gui => "false",
+    :nt_fwrd_actif => "off",
+    :nt_fwrd => [ [8081,8080],[5000,50000],[443,8443],[5432,5432] ],
+    :hd_share =>[ [".", "/vagrant", "rsync",[".git/"]] ],
+    :Private_Net => "on",
+  },
+  {
+    :hostname => "Jenkins",
+    :ip => "192.168.47.8",
+    :box => "debian/bookworm64",
+    :ram => 1024,
+    :cpu => 4,
+    :cpuexecutioncap => 100,
+    :disksize => '20GB',
+    :base_mac => "022185D04915",
+    :natdnshostresolver1 => "on",
+    :natdnsproxy1 => "on",
+    :primary =>  false,
+    :ansible_role => "jenkins",
+    :files => script_Jenkins,
+    :type => "VM",
+    :nictype1 => "virtio",
+    :ioapic  => "on",
+    :gui => "false",
+    :nt_fwrd_actif => "off",
+    :nt_fwrd => [ [8083,8080],[5000,50000],[443,8443],[5432,5432] ],
+    :hd_share =>[ 
+                 # ["/srv/data/jenkins_data", "/vagrant/jenkins_home", "rsync", [".git/"]] ,
+                 # ["/srv/data/jenkins", "/vagrant/jenkins_config", "rsync", [".git/"]   ]
+                 ],
+    :Private_Net => "on",
+  },
+  {
+    :hostname => "Gitlab",
+    :ip => "192.168.47.9",
+    :box => "debian/bookworm64",
+    :ram => 2560,
+    :cpu => 4,
+    :cpuexecutioncap => 100,
+    :disksize => '20GB',
+    :base_mac => "022185D04915",
+    :natdnshostresolver1 => "on",
+    :natdnsproxy1 => "on",
+    :primary => false,
+    :ansible_role => "gitlab",
+    :files => script_Gitlab,
+    :type => "VM",
+    :nictype1 => "virtio",
+    :ioapic  => "on",
+    :gui => "false",
+    :nt_fwrd_actif => "off",
+    :nt_fwrd  => [ [8000,8000],[22,5432] ],    
+    :hd_share => [ [".", "/vagrant", "rsync",[".git/"]] ],
+    :Private_Net => "on",
+  },
+  {
+    :hostname => "SrvSonar",
+    :ip => "192.168.47.10",
+    :box => "debian/bookworm64",
+    :ram => 3072,
+    :cpu => 2,
+    :cpuexecutioncap => 100,
+    :disksize => '20GB',
+    :base_mac => "022185D04910",
+    :natdnshostresolver1 => "on",
+    :natdnsproxy1 => "on",
+    :primary => false,
+    :ansible_role => "sonarqube",
+    :files => script_Sonarqube,
+    :type => "VM",
+    :nictype1 => "virtio",
+    :ioapic => "on",
+    :gui => "false",
+    :nt_fwrd_actif => "off",
+    :nt_fwrd => [[9000,9000]],
+    :hd_share => [[".", "/vagrant", "rsync", [".git/"]]],
+    :Private_Net => "on",
+  },
+  {
+    :hostname => "SrvMonitoring",
+    :ip => "192.168.47.11",
+    :box => "debian/bookworm64",
+    :ram => 1024,
+    :cpu => 2,
+    :cpuexecutioncap => 100,
+    :disksize => '20GB',
+    :base_mac => "022185D04911",
+    :natdnshostresolver1 => "on",
+    :natdnsproxy1 => "on",
+    :primary => false,
+    :ansible_role => "monitoring",
+    :files => script_Monitoring,
+    :type => "VM",
+    :nictype1 => "virtio",
+    :ioapic => "on",
+    :gui => "false",
+    :nt_fwrd_actif => "off",
+    :nt_fwrd => [[9090,9090],[3000,3001]],
+    :hd_share => [[".", "/vagrant", "rsync", [".git/"]]],
+    :Private_Net => "on",
+  },
+  {
+    :hostname => "SrvProject",
+    :ip => "192.168.47.12",
+    :box => "debian/bookworm64",
+    :ram => 1024,
+    :cpu => 2,
+    :cpuexecutioncap => 100,
+    :disksize => '20GB',
+    :base_mac => "022185D04912",
+    :natdnshostresolver1 => "on",
+    :natdnsproxy1 => "on",
+    :primary => false,
+    :ansible_role => "project",
+    :files => script_Project,
+    :type => "VM",
+    :nictype1 => "virtio",
+    :ioapic => "on",
+    :gui => "false",
+    :nt_fwrd_actif => "off",
+    :nt_fwrd => [[3000,3000]],
+    :hd_share => [[".", "/vagrant", "rsync", [".git/"]]],
+    :Private_Net => "on",
+  },
+  {
+    :hostname => "SrvNas",
+    :ip => "192.168.47.13",
+    # OpenMediaVault 8 requires Debian 13. The debian/trixie64 image has no VirtualBox version.
+    :box => "bento/debian-13",
+    :ram => 1024,
+    :cpu => 2,
+    :cpuexecutioncap => 100,
+    # Deleting this line and then running "vagrant reload" erases the data disk.
+    :datadisk => '100GB',
+    :base_mac => "022185D04913",
+    :natdnshostresolver1 => "on",
+    :natdnsproxy1 => "on",
+    :primary => false,
+    :ansible_role => "nas",
+    :files => script_Nas,
+    :type => "VM",
+    :nictype1 => "virtio",
+    :ioapic => "on",
+    :gui => "false",
+    :nt_fwrd_actif => "off",
+    :nt_fwrd => [],
+    :hd_share => [[".", "/vagrant", "rsync", [".git/"]]],
+    :Private_Net => "on",
+  },
+  {
+    :hostname => "SrvLog",
+    :ip => "192.168.47.14",
+    :box => "debian/bookworm64",
+    :ram => 512,
+    :cpu => 1,
+    :cpuexecutioncap => 100,
+    :disksize => '20GB',
+    :base_mac => "022185D04914",
+    :natdnshostresolver1 => "on",
+    :natdnsproxy1 => "on",
+    :primary => false,
+    :ansible_role => "logs",
+    :files => script_Log,
+    :type => "VM",
+    :nictype1 => "virtio",
+    :ioapic => "on",
+    :gui => "false",
+    :nt_fwrd_actif => "off",
+    :nt_fwrd => [],
+    :hd_share => [[".", "/vagrant", "rsync", [".git/"]]],
+    :Private_Net => "on",
+  },
+  {
+    :hostname => "SrvWeb",
+    :ip => "192.168.47.15",
+    :box => "debian/bookworm64",
+    :ram => 512,
+    :cpu => 1,
+    :cpuexecutioncap => 100,
+    :disksize => '20GB',
+    :base_mac => "022185D04917",
+    :natdnshostresolver1 => "on",
+    :natdnsproxy1 => "on",
+    :primary => false,
+    :ansible_role => "web",
+    :files => script_Web,
+    :type => "VM",
+    :nictype1 => "virtio",
+    :ioapic => "on",
+    :gui => "false",
+    :nt_fwrd_actif => "off",
+    :nt_fwrd => [],
+    :hd_share => [[".", "/vagrant", "rsync", [".git/"]]],
+    :Private_Net => "on",
+  },
+  {
+    :hostname => "SrvRouter",
+    :ip => "192.168.47.254",
+    :box => "debian/bookworm64",
+    :ram => 512,
+    :cpu => 1,
+    :cpuexecutioncap => 100,
+    :disksize => '20GB',
+    :base_mac => "022185D04916",
+    :natdnshostresolver1 => "on",
+    :natdnsproxy1 => "on",
+    :primary => false,
+    :ansible_role => "router",
+    :files => script_Router,
+    :type => "VM",
+    :nictype1 => "virtio",
+    :ioapic => "on",
+    :gui => "false",
+    :nt_fwrd_actif => "on",
+    :nt_fwrd => WEB_FORWARDS.map { |port, _vm, _dport| [port, port] },
+    :hd_share => [[".", "/vagrant", "rsync", [".git/"]]],
+    :Private_Net => "on",
+  },
+ 
+]
+  
+
+ansible_bootstrap = <<-SHELL
+  export DEBIAN_FRONTEND=noninteractive
+  apt-get update -y
+  apt-get install -y ansible python3-apt
+SHELL
+  
+
+
+Vagrant.configure(2) do |config|
+  print "[START] Running the Vagrant script.\n"
+  machines.each do |machine|
+  
+        config.vm.define machine[:hostname], primary: machine[:primary] do |node|
+            node.vm.box = machine[:box]
+            node.vm.hostname = machine[:hostname]
+            node.vm.disk :disk, size: machine[:disksize], primary: true if machine[:disksize]
+            node.vm.disk :disk, name: "#{machine[:hostname]}-data", size: machine[:datadisk] if machine[:datadisk]
+           
+            node.vm.provider :virtualbox do |vb|
+              vb.customize [ "modifyvm", :id, "--name", machine[:hostname] ]
+              vb.customize [ "modifyvm", :id, "--cpus", machine[:cpu] ]
+              vb.customize [ "modifyvm", :id, "--memory", machine[:ram] ]
+              vb.customize [ "modifyvm", :id, "--natdnshostresolver1", machine[:natdnshostresolver1] ]
+              vb.customize [ "modifyvm", :id, "--natdnsproxy1",machine [:natdnsproxy1] ]
+              vb.customize [ "modifyvm", :id, "--ioapic", machine[:ioapic] ]
+              vb.customize [ "modifyvm", :id, "--nictype1", machine[:nictype1] ]
+              end # End of the VirtualBox configuration.
+              
+              if machine[:Private_Net] == "on"
+                node.vm.network "private_network", ip: machine[:ip]
+              else 
+                node.vm.network "public_network"  
+              end  
+         
+              # Each :nt_fwrd pair gives the VM port, then the host port.
+              machine[:nt_fwrd].each do |netconf|
+                
+                if machine[:nt_fwrd_actif ] == "on"
+                  node.vm.network "forwarded_port", guest: netconf[0], host: netconf[1], host_ip: "127.0.0.1", auto_correct: true
+                end
+                
+              end  # End of the port forwarding.
+        
+              # The bootstrap script installs Ansible, which then configures the VM.
+              node.vm.provision :shell, inline: ansible_bootstrap
+              node.vm.provision "ansible_local" do |ansible|
+                ansible.playbook = "ansible/playbooks/site.yml"
+                ansible.become = true
+                ansible.extra_vars = {
+                  "target_role" => machine[:ansible_role],
+                  "target_hostname" => machine[:hostname],
+                  "host_language" => HOST_LANGUAGE,
+                  "vm_hosts" => machines.map { |vm| { "ip" => vm[:ip], "hostname" => vm[:hostname] } },
+                  "web_forwards" => WEB_FORWARDS.map { |port, vm, dport| { "port" => port, "vm" => vm, "dport" => dport } }
+                }
+              end
+
+              machine[:hd_share].each do |hdd|              
+                node.vm.synced_folder hdd[0], hdd[1], type: hdd[2], rsync__exclude: hdd[3]
+              end # End of the shared folder configuration.
+        end # End of the VM definition.
+          
+
+  end   # End of the loop over the VMs.
+  
+end # End of the Vagrant configuration.
+

@@ -1,0 +1,125 @@
+---
+# NTP (chrony), DHCP and DNS (dnsmasq), routing and NAT (nftables) for the private network.
+# Restrict DHCP and DNS to the private interface.
+- name: Identify the private and outbound interfaces
+  ansible.builtin.set_fact:
+    lan_if: >-
+      {{ ansible_facts.interfaces | map('replace', '-', '_') | map('extract', ansible_facts)
+         | selectattr('ipv4', 'defined') | selectattr('ipv4.address', 'equalto', router_ip)
+         | map(attribute='device') | first }}
+    wan_if: "{{ ansible_facts.default_ipv4.interface }}"
+    lan_prefix: "{{ router_ip.split('.')[:3] | join('.') }}"
+  vars:
+    router_ip: "{{ vm_hosts | selectattr('hostname', 'equalto', target_hostname) | map(attribute='ip') | first }}"
+
+- name: Ensure the DHCP interface differs from the outbound interface
+  ansible.builtin.assert:
+    that: lan_if != wan_if
+
+- name: Create the dnsmasq configuration directory
+  ansible.builtin.file:
+    path: /etc/dnsmasq.d
+    state: directory
+    mode: "0755"
+
+# Write the configuration before installation so dnsmasq starts with these restrictions.
+- name: Configure DHCP and DNS
+  ansible.builtin.copy:
+    dest: /etc/dnsmasq.d/envdev.conf
+    mode: "0644"
+    content: |
+      interface={{ lan_if }}
+      bind-dynamic
+      domain-needed
+      bogus-priv
+      localise-queries
+      domain=envdev.lan
+      expand-hosts
+      dhcp-authoritative
+      dhcp-range={{ lan_prefix }}.100,{{ lan_prefix }}.200,255.255.255.0,12h
+      dhcp-option=option:router,{{ lan_prefix }}.254
+      dhcp-option=option:dns-server,{{ lan_prefix }}.254
+      dhcp-option=option:ntp-server,{{ lan_prefix }}.254
+  register: dnsmasq_conf
+
+- name: Install router services
+  ansible.builtin.apt:
+    name:
+      - dnsmasq
+      - chrony
+      - nftables
+    state: present
+
+- name: Ensure dnsmasq is running
+  ansible.builtin.service:
+    name: dnsmasq
+    enabled: true
+    state: "{{ 'restarted' if dnsmasq_conf.changed else 'started' }}"
+
+- name: Provide NTP service on the private network
+  ansible.builtin.copy:
+    dest: /etc/chrony/conf.d/envdev.conf
+    mode: "0644"
+    content: |
+      allow {{ lan_prefix }}.0/24
+      # Continue serving time when the Internet is unreachable.
+      local stratum 10
+  register: chrony_server_conf
+
+- name: Ensure chrony is running
+  ansible.builtin.service:
+    name: chrony
+    enabled: true
+    state: "{{ 'restarted' if chrony_server_conf.changed else 'started' }}"
+
+- name: Enable IPv4 forwarding
+  ansible.builtin.copy:
+    dest: /etc/sysctl.d/99-envdev-router.conf
+    mode: "0644"
+    content: "net.ipv4.ip_forward=1\n"
+
+- name: Apply IPv4 forwarding
+  ansible.builtin.command:
+    cmd: sysctl -p /etc/sysctl.d/99-envdev-router.conf
+  changed_when: false
+
+- name: Configure NAT and forwarding rules
+  ansible.builtin.copy:
+    dest: /etc/nftables.conf
+    mode: "0755"
+    content: |
+      #!/usr/sbin/nft -f
+      flush ruleset
+
+      table ip envdev_nat {
+          # Forward only web connections addressed to the router itself.
+          chain prerouting {
+              type nat hook prerouting priority dstnat; policy accept;
+      {% for f in web_forwards | default([]) %}
+              fib daddr type local tcp dport {{ f.port }} dnat to {{ vm_hosts | selectattr('hostname', 'equalto', f.vm) | map(attribute='ip') | first }}:{{ f.dport }}
+      {% endfor %}
+          }
+
+          chain postrouting {
+              type nat hook postrouting priority srcnat; policy accept;
+              ip saddr {{ lan_prefix }}.0/24 oifname "{{ wan_if }}" masquerade
+              # The target VM must send replies through the router.
+              ct status dnat oifname "{{ lan_if }}" masquerade
+          }
+      }
+
+      table inet envdev_filter {
+          chain forward {
+              type filter hook forward priority filter; policy drop;
+              ct state established,related accept
+              ct status dnat accept
+              iifname "{{ lan_if }}" oifname "{{ wan_if }}" accept
+          }
+      }
+  register: nftables_conf
+
+- name: Ensure nftables is running
+  ansible.builtin.service:
+    name: nftables
+    enabled: true
+    state: "{{ 'restarted' if nftables_conf.changed else 'started' }}"
