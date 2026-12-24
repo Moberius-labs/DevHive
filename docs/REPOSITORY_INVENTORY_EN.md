@@ -76,7 +76,6 @@ The older installation scripts for JDK 7 and 8, Maven, Tomcat, GlassFish, Firefo
 
 ## Points to watch
 
-- The repository has no `.gitignore` file.
 - Some older scripts install versions that are no longer maintained (Firefox 68, Tomcat 8.5, GlassFish 3.1, JDK 7).
 - The repository has no complete continuous integration pipeline.
 - Supply passwords and other secrets from outside the repository, or replace the default values.

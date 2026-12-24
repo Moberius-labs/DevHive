@@ -76,7 +76,6 @@ Les anciens scripts d’installation des JDK 7 et 8, de Maven, de Tomcat, de Gla
 
 ## Points à surveiller
 
-- Le dépôt ne contient pas de fichier `.gitignore`.
 - Certains anciens scripts installent des versions qui ne sont plus maintenues (Firefox 68, Tomcat 8.5, GlassFish 3.1, JDK 7).
 - Le dépôt ne comporte pas de chaîne d’intégration continue complète.
 - Fournissez les mots de passe et autres secrets en dehors du dépôt ou remplacez les valeurs par défaut.
