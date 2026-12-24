@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Static checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Shell syntax
+        run: |
+          status=0
+          for f in script_install/*.sh; do bash -n "$f" || status=1; done
+          exit $status
+
+      # SC2148: config_param_host.sh is a hosts file excerpt without a shebang.
+      - name: ShellCheck (errors only)
+        run: shellcheck -S error -e SC2148 script_install/*.sh
+
+      - name: Vagrantfile syntax
+        run: ruby -c vagrantfile
+
+      - name: Install Ansible
+        run: pip install ansible-core==2.17.14
+
+      - name: YAML and Python syntax
+        run: |
+          python - <<'PY'
+          import ast, subprocess, yaml
+          for f in subprocess.check_output(["git", "ls-files"], text=True).splitlines():
+              if f.endswith((".yml", ".yaml")):
+                  with open(f) as h:
+                      list(yaml.safe_load_all(h))
+              elif f.endswith(".py"):
+                  with open(f) as h:
+                      ast.parse(h.read(), f)
+          PY
+
+      - name: Ansible syntax
+        working-directory: ansible
+        env:
+          ANSIBLE_CONFIG: ansible.cfg
+        run: ansible-playbook -i inventory/hosts.ini playbooks/site.yml --syntax-check
