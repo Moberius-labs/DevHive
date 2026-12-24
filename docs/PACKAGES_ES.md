@@ -2,7 +2,7 @@
 
 [Français](PACKAGES.md) · [English](PACKAGES_EN.md) · [Deutsch](PACKAGES_DE.md) · **Español**
 
-[README](../README_ES.md) · [HOWTO](HOWTO_ES.md) · [Inventario](REPOSITORY_INVENTORY_ES.md)
+[README](https://github.com/Moberius-labs/DevHive/blob/main/README_ES.md) · [HOWTO](HOWTO_ES.md) · [Inventario](REPOSITORY_INVENTORY_ES.md)
 
 Esta lista procede de los roles de Ansible `common`, `devc`, `test` y `docker`, así como del script de arranque del `vagrantfile`. Recoge los paquetes solicitados explícitamente y excluye los que se instalan únicamente como dependencias.
 

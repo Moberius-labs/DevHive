@@ -8,18 +8,18 @@ Dieses Repository enthält die Konfiguration einer Entwicklungsumgebung mit Vagr
 
 ## Grundlegende Architektur
 
-Vagrant startet ein Bootstrap-Skript, das Ansible in jeder virtuellen Maschine (VM) installiert. Danach führt es mit `ansible_local` das [Haupt-Playbook](../ansible/playbooks/site.yml) aus. Dieses wendet die Rolle `common` und anschließend die spezifische Rolle der VM an.
+Vagrant startet ein Bootstrap-Skript, das Ansible in jeder virtuellen Maschine (VM) installiert. Danach führt es mit `ansible_local` das [Haupt-Playbook](https://github.com/Moberius-labs/DevHive/blob/main/ansible/playbooks/site.yml) aus. Dieses wendet die Rolle `common` und anschließend die spezifische Rolle der VM an.
 
-Das Verzeichnis [script_install/](../script_install/) enthält die Skripte zur manuellen Installation, die Hilfsskripte zur Verwaltung der VMs und einige ältere Skripte.
+Das Verzeichnis [script_install/](https://github.com/Moberius-labs/DevHive/tree/main/script_install) enthält die Skripte zur manuellen Installation, die Hilfsskripte zur Verwaltung der VMs und einige ältere Skripte.
 
 ## Verzeichnisstruktur
 
 | Pfad | Rolle |
 |---|---|
-| [../vagrantfile](../vagrantfile) | Definiert die VMs, ihre Ressourcen und ihre Anfangskonfiguration. |
-| [../ansible/](../ansible/) | Ansible-Konfiguration, Haupt-Playbook und Rollen. |
-| [../script_install/](../script_install/) | Shell-Skripte und Hilfsprogramme. |
-| [../README_DE.md](../README_DE.md) | Überblick über das Repository. |
+| [../vagrantfile](https://github.com/Moberius-labs/DevHive/blob/main/vagrantfile) | Definiert die VMs, ihre Ressourcen und ihre Anfangskonfiguration. |
+| [../ansible/](https://github.com/Moberius-labs/DevHive/tree/main/ansible) | Ansible-Konfiguration, Haupt-Playbook und Rollen. |
+| [../script_install/](https://github.com/Moberius-labs/DevHive/tree/main/script_install) | Shell-Skripte und Hilfsprogramme. |
+| [../README_DE.md](https://github.com/Moberius-labs/DevHive/blob/main/README_DE.md) | Überblick über das Repository. |
 | [DETAILS_DE.md](DETAILS_DE.md) | Ausführliche Dokumentation. |
 | [HOWTO_DE.md](HOWTO_DE.md) | Schritt-für-Schritt-Anleitungen. |
 
@@ -29,23 +29,23 @@ Die Dokumentation gibt es auf Französisch, Englisch (`_EN`), Deutsch (`_DE`) un
 
 | Pfad | Rolle |
 |---|---|
-| [../ansible/ansible.cfg](../ansible/ansible.cfg) | Lokale Ansible-Einstellungen und Pfad der Rollen. |
-| [../ansible/inventory/hosts.ini](../ansible/inventory/hosts.ini) | Lokales Inventar für eine eigenständige Ausführung. |
-| [../ansible/playbooks/site.yml](../ansible/playbooks/site.yml) | Haupt-Playbook, das `common` und anschließend die spezifische Rolle der VM anwendet. |
-| [../ansible/playbooks/roles/common/](../ansible/playbooks/roles/common/) | Basispakete, `/etc/hosts` und gemeinsames Konto. |
-| [../ansible/playbooks/roles/devc/](../ansible/playbooks/roles/devc/) | C/C++-Werkzeuge, Tests und Python-Umgebung. |
-| [../ansible/playbooks/roles/test/](../ansible/playbooks/roles/test/) | Test- und Analysewerkzeuge für C/C++. |
-| [../ansible/playbooks/roles/postgresql/](../ansible/playbooks/roles/postgresql/) | PostgreSQL-Rollen und -Datenbanken. |
-| [../ansible/playbooks/roles/jenkins/](../ansible/playbooks/roles/jenkins/) | Repository, Installation und Dienst von Jenkins. |
-| [../ansible/playbooks/roles/gitlab/](../ansible/playbooks/roles/gitlab/) | Repository und Installation von GitLab CE. |
-| [../ansible/playbooks/roles/docker/](../ansible/playbooks/roles/docker/) | Docker Engine und Compose aus dem offiziellen Docker-Repository. |
-| [../ansible/playbooks/roles/sonarqube/](../ansible/playbooks/roles/sonarqube/) | Docker, PostgreSQL und SonarQube Community. |
-| [../ansible/playbooks/roles/monitoring/](../ansible/playbooks/roles/monitoring/) | Prometheus und Grafana über Docker Compose. |
-| [../ansible/playbooks/roles/project/](../ansible/playbooks/roles/project/) | Redmine und PostgreSQL für die Verfolgung von Projekten und Fehlern. |
-| [../ansible/playbooks/roles/nas/](../ansible/playbooks/roles/nas/) | Verwaltung der Datenfestplatte, der freigegebenen Verzeichnisse und der NFS-Exporte mit OpenMediaVault 8. |
-| [../ansible/playbooks/roles/logs/](../ansible/playbooks/roles/logs/) | Zentraler Protokollserver (rsyslog). |
-| [../ansible/playbooks/roles/router/](../ansible/playbooks/roles/router/) | NTP, DHCP, DNS und NAT-Routing. |
-| [../ansible/playbooks/roles/web/](../ansible/playbooks/roles/web/) | nginx und Startseite der Server in vier Sprachen. |
+| [../ansible/ansible.cfg](https://github.com/Moberius-labs/DevHive/blob/main/ansible/ansible.cfg) | Lokale Ansible-Einstellungen und Pfad der Rollen. |
+| [../ansible/inventory/hosts.ini](https://github.com/Moberius-labs/DevHive/blob/main/ansible/inventory/hosts.ini) | Lokales Inventar für eine eigenständige Ausführung. |
+| [../ansible/playbooks/site.yml](https://github.com/Moberius-labs/DevHive/blob/main/ansible/playbooks/site.yml) | Haupt-Playbook, das `common` und anschließend die spezifische Rolle der VM anwendet. |
+| [../ansible/playbooks/roles/common/](https://github.com/Moberius-labs/DevHive/tree/main/ansible/playbooks/roles/common) | Basispakete, `/etc/hosts` und gemeinsames Konto. |
+| [../ansible/playbooks/roles/devc/](https://github.com/Moberius-labs/DevHive/tree/main/ansible/playbooks/roles/devc) | C/C++-Werkzeuge, Tests und Python-Umgebung. |
+| [../ansible/playbooks/roles/test/](https://github.com/Moberius-labs/DevHive/tree/main/ansible/playbooks/roles/test) | Test- und Analysewerkzeuge für C/C++. |
+| [../ansible/playbooks/roles/postgresql/](https://github.com/Moberius-labs/DevHive/tree/main/ansible/playbooks/roles/postgresql) | PostgreSQL-Rollen und -Datenbanken. |
+| [../ansible/playbooks/roles/jenkins/](https://github.com/Moberius-labs/DevHive/tree/main/ansible/playbooks/roles/jenkins) | Repository, Installation und Dienst von Jenkins. |
+| [../ansible/playbooks/roles/gitlab/](https://github.com/Moberius-labs/DevHive/tree/main/ansible/playbooks/roles/gitlab) | Repository und Installation von GitLab CE. |
+| [../ansible/playbooks/roles/docker/](https://github.com/Moberius-labs/DevHive/tree/main/ansible/playbooks/roles/docker) | Docker Engine und Compose aus dem offiziellen Docker-Repository. |
+| [../ansible/playbooks/roles/sonarqube/](https://github.com/Moberius-labs/DevHive/tree/main/ansible/playbooks/roles/sonarqube) | Docker, PostgreSQL und SonarQube Community. |
+| [../ansible/playbooks/roles/monitoring/](https://github.com/Moberius-labs/DevHive/tree/main/ansible/playbooks/roles/monitoring) | Prometheus und Grafana über Docker Compose. |
+| [../ansible/playbooks/roles/project/](https://github.com/Moberius-labs/DevHive/tree/main/ansible/playbooks/roles/project) | Redmine und PostgreSQL für die Verfolgung von Projekten und Fehlern. |
+| [../ansible/playbooks/roles/nas/](https://github.com/Moberius-labs/DevHive/tree/main/ansible/playbooks/roles/nas) | Verwaltung der Datenfestplatte, der freigegebenen Verzeichnisse und der NFS-Exporte mit OpenMediaVault 8. |
+| [../ansible/playbooks/roles/logs/](https://github.com/Moberius-labs/DevHive/tree/main/ansible/playbooks/roles/logs) | Zentraler Protokollserver (rsyslog). |
+| [../ansible/playbooks/roles/router/](https://github.com/Moberius-labs/DevHive/tree/main/ansible/playbooks/roles/router) | NTP, DHCP, DNS und NAT-Routing. |
+| [../ansible/playbooks/roles/web/](https://github.com/Moberius-labs/DevHive/tree/main/ansible/playbooks/roles/web) | nginx und Startseite der Server in vier Sprachen. |
 
 ## Spezifikationen der VMs
 
@@ -66,7 +66,7 @@ Die Dokumentation gibt es auf Französisch, Englisch (`_EN`), Deutsch (`_DE`) un
 
 `DevC` enthält Valgrind, GCC und Clang. Das Skript `envdev-sanitize-build` konfiguriert CMake so, dass AddressSanitizer (ASan) und UndefinedBehaviorSanitizer (UBSan) aktiviert werden.
 
-Die Gesamtzahl der zugewiesenen virtuellen Prozessoren kann die Anzahl der auf dem Host verfügbaren Kerne übersteigen. Passen Sie die Ressourcen in [../vagrantfile](../vagrantfile) an.
+Die Gesamtzahl der zugewiesenen virtuellen Prozessoren kann die Anzahl der auf dem Host verfügbaren Kerne übersteigen. Passen Sie die Ressourcen in [../vagrantfile](https://github.com/Moberius-labs/DevHive/blob/main/vagrantfile) an.
 
 ## Installationsskripte
 

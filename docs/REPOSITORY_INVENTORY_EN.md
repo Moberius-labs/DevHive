@@ -8,18 +8,18 @@ This repository contains the configuration of a development environment based on
 
 ## Main architecture
 
-Vagrant runs a bootstrap script that installs Ansible in each virtual machine (VM). It then uses `ansible_local` to run the [main playbook](../ansible/playbooks/site.yml). The playbook applies the `common` role, then the role specific to the VM.
+Vagrant runs a bootstrap script that installs Ansible in each virtual machine (VM). It then uses `ansible_local` to run the [main playbook](https://github.com/Moberius-labs/DevHive/blob/main/ansible/playbooks/site.yml). The playbook applies the `common` role, then the role specific to the VM.
 
-The [script_install/](../script_install/) directory contains the manual installation scripts, the VM management utilities and some older scripts.
+The [script_install/](https://github.com/Moberius-labs/DevHive/tree/main/script_install) directory contains the manual installation scripts, the VM management utilities and some older scripts.
 
 ## Directory tree
 
 | Path | Role |
 |---|---|
-| [../vagrantfile](../vagrantfile) | Defines the VMs, their resources and their initial configuration. |
-| [../ansible/](../ansible/) | Ansible configuration, main playbook and roles. |
-| [../script_install/](../script_install/) | Shell scripts and utilities. |
-| [../README.md](../README.md) | Overview of the repository. |
+| [../vagrantfile](https://github.com/Moberius-labs/DevHive/blob/main/vagrantfile) | Defines the VMs, their resources and their initial configuration. |
+| [../ansible/](https://github.com/Moberius-labs/DevHive/tree/main/ansible) | Ansible configuration, main playbook and roles. |
+| [../script_install/](https://github.com/Moberius-labs/DevHive/tree/main/script_install) | Shell scripts and utilities. |
+| [../README.md](https://github.com/Moberius-labs/DevHive/blob/main/README.md) | Overview of the repository. |
 | [DETAILS_EN.md](DETAILS_EN.md) | Detailed documentation. |
 | [HOWTO_EN.md](HOWTO_EN.md) | Step-by-step procedures. |
 
@@ -29,23 +29,23 @@ The documentation is available in French, English (`_EN`), German (`_DE`) and Sp
 
 | Path | Role |
 |---|---|
-| [../ansible/ansible.cfg](../ansible/ansible.cfg) | Local Ansible settings and role path. |
-| [../ansible/inventory/hosts.ini](../ansible/inventory/hosts.ini) | Local inventory for standalone runs. |
-| [../ansible/playbooks/site.yml](../ansible/playbooks/site.yml) | Main playbook, which applies `common`, then the role specific to the VM. |
-| [../ansible/playbooks/roles/common/](../ansible/playbooks/roles/common/) | Base packages, `/etc/hosts` and common account. |
-| [../ansible/playbooks/roles/devc/](../ansible/playbooks/roles/devc/) | C/C++ tools, tests and Python environment. |
-| [../ansible/playbooks/roles/test/](../ansible/playbooks/roles/test/) | C/C++ test and analysis tools. |
-| [../ansible/playbooks/roles/postgresql/](../ansible/playbooks/roles/postgresql/) | PostgreSQL roles and databases. |
-| [../ansible/playbooks/roles/jenkins/](../ansible/playbooks/roles/jenkins/) | Jenkins repository, installation and service. |
-| [../ansible/playbooks/roles/gitlab/](../ansible/playbooks/roles/gitlab/) | GitLab CE repository and installation. |
-| [../ansible/playbooks/roles/docker/](../ansible/playbooks/roles/docker/) | Docker Engine and Compose from the official Docker repository. |
-| [../ansible/playbooks/roles/sonarqube/](../ansible/playbooks/roles/sonarqube/) | Docker, PostgreSQL and SonarQube Community. |
-| [../ansible/playbooks/roles/monitoring/](../ansible/playbooks/roles/monitoring/) | Prometheus and Grafana through Docker Compose. |
-| [../ansible/playbooks/roles/project/](../ansible/playbooks/roles/project/) | Redmine and PostgreSQL for project and issue tracking. |
-| [../ansible/playbooks/roles/nas/](../ansible/playbooks/roles/nas/) | Management of the data disk, shared directories and NFS exports with OpenMediaVault 8. |
-| [../ansible/playbooks/roles/logs/](../ansible/playbooks/roles/logs/) | Central log server (rsyslog). |
-| [../ansible/playbooks/roles/router/](../ansible/playbooks/roles/router/) | NTP, DHCP, DNS and NAT routing. |
-| [../ansible/playbooks/roles/web/](../ansible/playbooks/roles/web/) | nginx and server home page in four languages. |
+| [../ansible/ansible.cfg](https://github.com/Moberius-labs/DevHive/blob/main/ansible/ansible.cfg) | Local Ansible settings and role path. |
+| [../ansible/inventory/hosts.ini](https://github.com/Moberius-labs/DevHive/blob/main/ansible/inventory/hosts.ini) | Local inventory for standalone runs. |
+| [../ansible/playbooks/site.yml](https://github.com/Moberius-labs/DevHive/blob/main/ansible/playbooks/site.yml) | Main playbook, which applies `common`, then the role specific to the VM. |
+| [../ansible/playbooks/roles/common/](https://github.com/Moberius-labs/DevHive/tree/main/ansible/playbooks/roles/common) | Base packages, `/etc/hosts` and common account. |
+| [../ansible/playbooks/roles/devc/](https://github.com/Moberius-labs/DevHive/tree/main/ansible/playbooks/roles/devc) | C/C++ tools, tests and Python environment. |
+| [../ansible/playbooks/roles/test/](https://github.com/Moberius-labs/DevHive/tree/main/ansible/playbooks/roles/test) | C/C++ test and analysis tools. |
+| [../ansible/playbooks/roles/postgresql/](https://github.com/Moberius-labs/DevHive/tree/main/ansible/playbooks/roles/postgresql) | PostgreSQL roles and databases. |
+| [../ansible/playbooks/roles/jenkins/](https://github.com/Moberius-labs/DevHive/tree/main/ansible/playbooks/roles/jenkins) | Jenkins repository, installation and service. |
+| [../ansible/playbooks/roles/gitlab/](https://github.com/Moberius-labs/DevHive/tree/main/ansible/playbooks/roles/gitlab) | GitLab CE repository and installation. |
+| [../ansible/playbooks/roles/docker/](https://github.com/Moberius-labs/DevHive/tree/main/ansible/playbooks/roles/docker) | Docker Engine and Compose from the official Docker repository. |
+| [../ansible/playbooks/roles/sonarqube/](https://github.com/Moberius-labs/DevHive/tree/main/ansible/playbooks/roles/sonarqube) | Docker, PostgreSQL and SonarQube Community. |
+| [../ansible/playbooks/roles/monitoring/](https://github.com/Moberius-labs/DevHive/tree/main/ansible/playbooks/roles/monitoring) | Prometheus and Grafana through Docker Compose. |
+| [../ansible/playbooks/roles/project/](https://github.com/Moberius-labs/DevHive/tree/main/ansible/playbooks/roles/project) | Redmine and PostgreSQL for project and issue tracking. |
+| [../ansible/playbooks/roles/nas/](https://github.com/Moberius-labs/DevHive/tree/main/ansible/playbooks/roles/nas) | Management of the data disk, shared directories and NFS exports with OpenMediaVault 8. |
+| [../ansible/playbooks/roles/logs/](https://github.com/Moberius-labs/DevHive/tree/main/ansible/playbooks/roles/logs) | Central log server (rsyslog). |
+| [../ansible/playbooks/roles/router/](https://github.com/Moberius-labs/DevHive/tree/main/ansible/playbooks/roles/router) | NTP, DHCP, DNS and NAT routing. |
+| [../ansible/playbooks/roles/web/](https://github.com/Moberius-labs/DevHive/tree/main/ansible/playbooks/roles/web) | nginx and server home page in four languages. |
 
 ## VM specifications
 
@@ -66,7 +66,7 @@ The documentation is available in French, English (`_EN`), German (`_DE`) and Sp
 
 `DevC` includes Valgrind, GCC and Clang. The `envdev-sanitize-build` script configures CMake to enable AddressSanitizer (ASan) and UndefinedBehaviorSanitizer (UBSan).
 
-The total number of allocated virtual processors may exceed the number of cores available on the host. Adjust the resources in [../vagrantfile](../vagrantfile).
+The total number of allocated virtual processors may exceed the number of cores available on the host. Adjust the resources in [../vagrantfile](https://github.com/Moberius-labs/DevHive/blob/main/vagrantfile).
 
 ## Installation scripts
 

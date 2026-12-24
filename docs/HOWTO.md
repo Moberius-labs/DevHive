@@ -2,7 +2,7 @@
 
 **Français** · [English](HOWTO_EN.md) · [Deutsch](HOWTO_DE.md) · [Español](HOWTO_ES.md)
 
-[Présentation](../README_FR.md) · [Description détaillée](DETAILS_FR.md) · [Inventaire du dépôt](REPOSITORY_INVENTORY.md)
+[Présentation](https://github.com/Moberius-labs/DevHive/blob/main/README_FR.md) · [Description détaillée](DETAILS_FR.md) · [Inventaire du dépôt](REPOSITORY_INVENTORY.md)
 
 Dans ce guide, le terme **hôte** désigne l’ordinateur sur lequel vous lancez Vagrant. Vagrant y crée des **machines virtuelles** (VM) qui fonctionnent sous Debian.
 
@@ -61,7 +61,7 @@ Le tableau indique les ressources allouées à l’ensemble des VM de chaque pro
 | Intégration continue | Les cinq VM du profil « Développement », ainsi que Jenkins, Gitlab et SrvSonar | environ 13 Go | 21 |
 | Complet | Les 12 VM | environ 16,5 Go | 29 |
 
-Le fichier [`vagrantfile`](../vagrantfile) définit les ressources de chaque VM. Utilisez `:ram` pour régler la quantité de mémoire vive (en Mo) et `:cpu` pour choisir le nombre de processeurs virtuels.
+Le fichier [`vagrantfile`](https://github.com/Moberius-labs/DevHive/blob/main/vagrantfile) définit les ressources de chaque VM. Utilisez `:ram` pour régler la quantité de mémoire vive (en Mo) et `:cpu` pour choisir le nombre de processeurs virtuels.
 
 Si une VM ne dispose d’aucun espace d’échange, Ansible crée un fichier d’échange de 1 Go lors de l’installation. Pour réduire la consommation de mémoire de GitLab, Ansible limite le serveur web à un seul processus et désactive la supervision intégrée.
 

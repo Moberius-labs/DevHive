@@ -2,7 +2,7 @@
 
 [Français](ARCHITECTURE.md) · [English](ARCHITECTURE_EN.md) · **Deutsch** · [Español](ARCHITECTURE_ES.md)
 
-[README](../README_DE.md) · [HOWTO](HOWTO_DE.md) · [Inventar](REPOSITORY_INVENTORY_DE.md)
+[README](https://github.com/Moberius-labs/DevHive/blob/main/README_DE.md) · [HOWTO](HOWTO_DE.md) · [Inventar](REPOSITORY_INVENTORY_DE.md)
 
 > Dieses Schema beschreibt die Konfiguration im Repository. Der Datenverkehr muss noch unter realen Bedingungen überprüft werden.
 
@@ -35,4 +35,4 @@
 | `http://localhost:8088` | SrvNas (OpenMediaVault) | 80 |
 | `http://localhost:8000` | SrvWeb (Startseite) | 80 |
 
-Diese Liste entspricht `WEB_FORWARDS` im [vagrantfile](../vagrantfile).
+Diese Liste entspricht `WEB_FORWARDS` im [vagrantfile](https://github.com/Moberius-labs/DevHive/blob/main/vagrantfile).

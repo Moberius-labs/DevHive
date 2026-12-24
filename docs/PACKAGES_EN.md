@@ -2,7 +2,7 @@
 
 [Français](PACKAGES.md) · **English** · [Deutsch](PACKAGES_DE.md) · [Español](PACKAGES_ES.md)
 
-[README](../README.md) · [HOWTO](HOWTO_EN.md) · [Inventory](REPOSITORY_INVENTORY_EN.md)
+[README](https://github.com/Moberius-labs/DevHive/blob/main/README.md) · [HOWTO](HOWTO_EN.md) · [Inventory](REPOSITORY_INVENTORY_EN.md)
 
 This list is taken from the Ansible roles `common`, `devc`, `test` and `docker`, and from the bootstrap script in the `vagrantfile`. It covers the packages requested explicitly and leaves out those installed only as dependencies.
 

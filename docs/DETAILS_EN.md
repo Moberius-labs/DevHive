@@ -4,7 +4,7 @@
 
 [Français](DETAILS_FR.md) · **English** · [Deutsch](DETAILS_DE.md) · [Español](DETAILS_ES.md)
 
-[Main README](../README.md) · **[HOWTO](HOWTO_EN.md)** · [Repository inventory](REPOSITORY_INVENTORY_EN.md)
+[Main README](https://github.com/Moberius-labs/DevHive/blob/main/README.md) · **[HOWTO](HOWTO_EN.md)** · [Repository inventory](REPOSITORY_INVENTORY_EN.md)
 
 **DevHive** is a local development and integration environment based on Vagrant, VirtualBox and Debian. All virtual machines (VMs) run Debian 12, except the network-attached storage server (NAS), which runs Debian 13.
 
@@ -14,7 +14,7 @@ Vagrant and Ansible configure each VM in four steps.
 
 1. Vagrant creates the virtual machine.
 2. A bootstrap script installs Ansible and `python3-apt`.
-3. Vagrant uses `ansible_local` to run the [main playbook](../ansible/playbooks/site.yml) in the VM as the `root` user.
+3. Vagrant uses `ansible_local` to run the [main playbook](https://github.com/Moberius-labs/DevHive/blob/main/ansible/playbooks/site.yml) in the VM as the `root` user.
 4. Ansible applies the `common` role, then the role specific to the VM.
 
 The `docker` role is shared by the VMs that use containers.
@@ -56,7 +56,7 @@ vagrant plugin install vagrant-hostsupdater
 | Continuous integration | The five VMs of the “Development” profile, plus Jenkins, Gitlab and SrvSonar | about 13 GB | 21 |
 | Full | All 12 VMs | about 16.5 GB | 29 |
 
-These figures are the resources allocated in the [`../vagrantfile`](../vagrantfile). The actual needs of each profile have yet to be checked.
+These figures are the resources allocated in the [`../vagrantfile`](https://github.com/Moberius-labs/DevHive/blob/main/vagrantfile). The actual needs of each profile have yet to be checked.
 
 If a VM has no swap space, Ansible creates a 1 GB swap file during installation. Ansible also configures GitLab to limit its memory use.
 
@@ -161,24 +161,24 @@ envdev-sanitize-build /path/to/source /path/to/build
 
 ## Installation scripts
 
-Vagrant uses Ansible to configure the VMs. The installation scripts in [../script_install/](../script_install/) also let you install the software manually on an existing machine, as the `root` user. The utilities marked “from the host” run on the physical machine.
+Vagrant uses Ansible to configure the VMs. The installation scripts in [../script_install/](https://github.com/Moberius-labs/DevHive/tree/main/script_install) also let you install the software manually on an existing machine, as the `root` user. The utilities marked “from the host” run on the physical machine.
 
 | Script | Role |
 |---|---|
-| [install_libs_devC.sh](../script_install/install_libs_devC.sh) | installs the development tools and libraries, then Docker |
-| [tools_python_install_devC.sh](../script_install/tools_python_install_devC.sh) | creates the Python virtual environment `~/.venv/envdev` |
-| [tools_test_install_devC.sh](../script_install/tools_test_install_devC.sh) | installs the test and analysis tools, `pytest` and Robot Framework, then Docker |
-| [install_docker.sh](../script_install/install_docker.sh) | installs Docker Engine and Docker Compose |
-| [install_srvnas.sh](../script_install/install_srvnas.sh) | installs the OpenMediaVault NAS (Debian 13) with the `nas` role |
-| [mount_nas.sh](../script_install/mount_nas.sh) | mounts the NAS shares (`sudo ./mount_nas.sh dev` or `test`) |
-| [inventory_vms.sh](../script_install/inventory_vms.sh) | lists the VMs and configures them to send their logs to `SrvLog` (from the host) |
-| [route_via_router.sh](../script_install/route_via_router.sh) | configures the VMs to reach the Internet through `SrvRouter` (from the host) |
-| [vscode_setup.sh](../script_install/vscode_setup.sh) | configures the VS Code SSH connection to the VMs (from the host) |
-| [install_srvbdd.sh](../script_install/install_srvbdd.sh) | installs PostgreSQL |
-| [install_p1jenkins.sh](../script_install/install_p1jenkins.sh) | installs Java 21, Jenkins and Docker |
-| [install_srvgitlab.sh](../script_install/install_srvgitlab.sh) | installs GitLab CE |
-| [install_srvsonarqube.sh](../script_install/install_srvsonarqube.sh) | installs SonarQube with Docker Compose |
-| [install_srvregistry.sh](../script_install/install_srvregistry.sh) | installs a private Docker registry (not managed by Ansible) |
+| [install_libs_devC.sh](https://github.com/Moberius-labs/DevHive/blob/main/script_install/install_libs_devC.sh) | installs the development tools and libraries, then Docker |
+| [tools_python_install_devC.sh](https://github.com/Moberius-labs/DevHive/blob/main/script_install/tools_python_install_devC.sh) | creates the Python virtual environment `~/.venv/envdev` |
+| [tools_test_install_devC.sh](https://github.com/Moberius-labs/DevHive/blob/main/script_install/tools_test_install_devC.sh) | installs the test and analysis tools, `pytest` and Robot Framework, then Docker |
+| [install_docker.sh](https://github.com/Moberius-labs/DevHive/blob/main/script_install/install_docker.sh) | installs Docker Engine and Docker Compose |
+| [install_srvnas.sh](https://github.com/Moberius-labs/DevHive/blob/main/script_install/install_srvnas.sh) | installs the OpenMediaVault NAS (Debian 13) with the `nas` role |
+| [mount_nas.sh](https://github.com/Moberius-labs/DevHive/blob/main/script_install/mount_nas.sh) | mounts the NAS shares (`sudo ./mount_nas.sh dev` or `test`) |
+| [inventory_vms.sh](https://github.com/Moberius-labs/DevHive/blob/main/script_install/inventory_vms.sh) | lists the VMs and configures them to send their logs to `SrvLog` (from the host) |
+| [route_via_router.sh](https://github.com/Moberius-labs/DevHive/blob/main/script_install/route_via_router.sh) | configures the VMs to reach the Internet through `SrvRouter` (from the host) |
+| [vscode_setup.sh](https://github.com/Moberius-labs/DevHive/blob/main/script_install/vscode_setup.sh) | configures the VS Code SSH connection to the VMs (from the host) |
+| [install_srvbdd.sh](https://github.com/Moberius-labs/DevHive/blob/main/script_install/install_srvbdd.sh) | installs PostgreSQL |
+| [install_p1jenkins.sh](https://github.com/Moberius-labs/DevHive/blob/main/script_install/install_p1jenkins.sh) | installs Java 21, Jenkins and Docker |
+| [install_srvgitlab.sh](https://github.com/Moberius-labs/DevHive/blob/main/script_install/install_srvgitlab.sh) | installs GitLab CE |
+| [install_srvsonarqube.sh](https://github.com/Moberius-labs/DevHive/blob/main/script_install/install_srvsonarqube.sh) | installs SonarQube with Docker Compose |
+| [install_srvregistry.sh](https://github.com/Moberius-labs/DevHive/blob/main/script_install/install_srvregistry.sh) | installs a private Docker registry (not managed by Ansible) |
 
 The other scripts are older and Vagrant does not use them. Those that install Tomcat, GlassFish, Maven, Firefox, nginx, Xfce, JDK 7 and 8 and the VS Code server have been repaired for Debian 12, as have those that configure the `mober` account and the `/etc/hosts` file. Tomcat 8.5, GlassFish 3.1, Maven 3.5, Firefox 68 and JDK 7 and 8 are old versions. The `closure.sh` script cleans up a VM, then shuts it down.
 
