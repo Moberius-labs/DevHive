@@ -29,6 +29,7 @@
     - { user: developer, databases: "dev,test,prod", from: ci }
     - { user: sonar, databases: sonar, from: quality }
     - { user: redmine, databases: redmine, from: project }
+    - { user: apps, databases: apps, from: apps }
   register: pg_hba
 
 - name: Run PostgreSQL
@@ -46,6 +47,7 @@
     - { name: developer, password: "{{ vault_db_developer_password }}" }
     - { name: sonar, password: "{{ vault_db_sonar_password }}" }
     - { name: redmine, password: "{{ vault_db_redmine_password }}" }
+    - { name: apps, password: "{{ vault_db_apps_password }}" }
   no_log: true
 
 - name: Create the databases
@@ -61,3 +63,4 @@
     - { name: prod, owner: developer }
     - { name: sonar, owner: sonar }
     - { name: redmine, owner: redmine }
+    - { name: apps, owner: apps }

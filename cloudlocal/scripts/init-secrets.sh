@@ -26,7 +26,7 @@ plain="$(mktemp)"
 trap 'rm -f "$plain"' EXIT
 for name in omv_admin_password registry_password db_developer_password db_sonar_password \
   db_redmine_password gitlab_root_password sonar_admin_password grafana_admin_password \
-  redmine_admin_password redmine_secret_key; do
+  redmine_admin_password redmine_secret_key db_apps_password; do
   printf 'vault_%s: "%s"\n' "$name" "$(random)"
 done > "$plain"
 ansible-vault encrypt --vault-password-file "$key" --output "$vault" "$plain"

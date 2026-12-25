@@ -31,7 +31,7 @@ Hors périmètre : Vagrant, VirtualBox, Docker et la haute disponibilité au dé
 | Reproductibilité | un environnement que personne ne sait refaire | tout décrit en Terraform et Ansible, versions fixées |
 | Amorçage | le cloud ne peut plus être reconstruit sans lui-même | dépôt d'infrastructure aussi hébergé à l'extérieur (GitHub) |
 | Sécurité | mots de passe par défaut, secrets dans git | secrets chiffrés (Ansible Vault), état Terraform hors de git |
-| Capacité | VM lentes ou tuées faute de mémoire | 16,5 Go et 29 vCPU pour les 12 types, hors Proxmox et k3s |
+| Capacité | VM lentes ou tuées faute de mémoire | 26,5 Go et 33 vCPU pour les 14 types, k3s compris, hors Proxmox |
 | Complexité | trop de briques à maintenir pour une personne | une brique à la fois, chacune validée avant la suivante |
 | Démonstration | une infrastructure qui existe mais ne prouve rien | à chaque étape, un résultat observable |
 
@@ -152,16 +152,16 @@ L'opérateur choisit **avant** le déploiement, avec `cloudlocal/start.sh`.
 
 | Modèle | Dossier | Contenu |
 |---|---|---|
-| **VM** | `cloudlocal/` | 13 machines virtuelles |
-| **LXC** | [cloudlocal-lxc/](../cloudlocal-lxc/README.md) | 10 conteneurs et 3 VM |
+| **VM** | `cloudlocal/` | 14 machines virtuelles |
+| **LXC** | [cloudlocal-lxc/](../cloudlocal-lxc/README.md) | 11 conteneurs et 3 VM |
 
 ```mermaid
 flowchart TB
     start{"cloudlocal/start.sh"}
-    start -->|vm| a["13 VM"]
+    start -->|vm| a["14 VM"]
     start -->|lxc| b["Modèle LXC"]
     b --> vm["VM : routeur et NTP,<br/>stockage, laboratoire"]
-    b --> ct["Conteneurs : développement, test, base,<br/>CI, git, qualité, supervision, projet,<br/>journaux, portail"]
+    b --> ct["Conteneurs : développement, test, base,<br/>CI, git, qualité, supervision, projet,<br/>journaux, portail,<br/>applications"]
 ```
 
 ### Placement dans le modèle LXC
@@ -172,6 +172,7 @@ flowchart TB
 | Stockage | **VM** | OpenMediaVault et le serveur NFS demandent leur propre noyau et leur disque |
 | Laboratoire k3s | **VM** | Kubernetes dans un conteneur demande des droits étendus |
 | Journaux, portail, base, Jenkins | LXC | cas simples |
+| Applications | LXC avec Podman | nginx et un conteneur par application |
 | Développement, test | LXC | `perf` peut être limité ; pas de montage NFS |
 | GitLab | LXC | réglages du noyau désactivés ; configuration moins courante que la VM |
 | SonarQube | LXC avec Podman | limites mémoire réglées sur l'hôte Proxmox |

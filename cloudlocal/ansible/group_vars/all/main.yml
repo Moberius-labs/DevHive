@@ -31,3 +31,13 @@ web_forwards:
   - { port: 3001, vm: project, dport: 3000 }
   - { port: 8088, vm: storage, dport: 80 }
   - { port: 8000, vm: portal, dport: 80 }
+  - { port: 8001, vm: apps, dport: 80 }
+
+# Your applications, run on the "apps" server and served under /<name>/.
+# image: in the private registry; port: the port the application listens on
+# inside its container; env: optional settings. Example:
+#   - name: hello
+#     image: ci.cloudlocal.lan:5000/hello-web:1
+#     port: 8000
+#     env: { GREETING: "bonjour" }
+applications: []

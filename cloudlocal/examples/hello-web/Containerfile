@@ -1,0 +1,9 @@
+# Build and publish from this directory, on the development VM:
+#   podman login ci.cloudlocal.lan:5000
+#   podman build -t ci.cloudlocal.lan:5000/hello-web:1 .
+#   podman push ci.cloudlocal.lan:5000/hello-web:1
+FROM docker.io/library/python:3.13-slim
+COPY app.py /app.py
+# Run without root inside the container.
+USER nobody
+CMD ["python3", "/app.py"]

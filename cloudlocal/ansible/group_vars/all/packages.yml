@@ -136,6 +136,9 @@ apt_packages:
   - dnsmasq
   - chrony
   - nftables
+  apps:
+  - nginx
+  - podman
   k3s:
   - curl
 pip_packages:
