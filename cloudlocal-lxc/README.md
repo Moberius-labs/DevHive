@@ -4,6 +4,8 @@ Variante de [cloudlocal/](../cloudlocal/README.md) qui utilise des conteneurs LX
 
 > **Écrit mais jamais exécuté sur un serveur Proxmox.**
 
+Guides en quatre langues : [démarrage](../cloudlocal/docs/GETTING_STARTED_FR.md), [HOWTO](../cloudlocal/docs/HOWTO_FR.md), [FAQ](../cloudlocal/docs/FAQ_FR.md).
+
 ## Déploiement
 
 | Étape | Où | Commande |

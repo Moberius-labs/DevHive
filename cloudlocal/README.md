@@ -4,6 +4,15 @@ Environnement de développement sur Proxmox VE. Il reprend les types de VM, les 
 
 > **État au 2026-12-25 : le code des étapes 1 à 10 est écrit, mais rien n'a été exécuté sur un serveur Proxmox.** Voir [ce qui a été vérifié](#ce-qui-a-été-vérifié).
 
+## Documentation
+
+| Language | Getting started | HOWTO | FAQ |
+|---|---|---|---|
+| Français | [GETTING_STARTED](docs/GETTING_STARTED_FR.md) | [HOWTO](docs/HOWTO_FR.md) | [FAQ](docs/FAQ_FR.md) |
+| English | [GETTING_STARTED](docs/GETTING_STARTED_EN.md) | [HOWTO](docs/HOWTO_EN.md) | [FAQ](docs/FAQ_EN.md) |
+| Deutsch | [GETTING_STARTED](docs/GETTING_STARTED_DE.md) | [HOWTO](docs/HOWTO_DE.md) | [FAQ](docs/FAQ_DE.md) |
+| Español | [GETTING_STARTED](docs/GETTING_STARTED_ES.md) | [HOWTO](docs/HOWTO_ES.md) | [FAQ](docs/FAQ_ES.md) |
+
 ## Choisir le modèle
 
 Ce dossier décrit le modèle **VM**. Un modèle **LXC** existe dans [../cloudlocal-lxc/](../cloudlocal-lxc/README.md). `./start.sh` demande lequel déployer ; la comparaison est dans le [plan](PLAN.md#4-bis-deux-modèles-au-choix).
