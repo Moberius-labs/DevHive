@@ -118,3 +118,14 @@ Die Kennung eines Gastes ist `1000` plus das letzte Byte seiner Adresse. Sichern
 - Warnungen: `http://<Router>:9090/alerts` (ohne Benachrichtigung).
 - Zentrale Protokolle: auf `logs`, `/var/log/remote/<Maschine>/`.
 - Ein Dienst im Container: `systemctl status sonarqube`, `journalctl -u sonarqube`.
+
+## Von einer Maschine zur anderen verbinden
+
+Schritt 9 (`./cloudlocal/start.sh <vm|lxc> step9`) richtet zwei SSH-Zugänge ohne Passwort ein:
+
+| Von | Benutzer | Nach |
+|---|---|---|
+| `dev` | Ihr Konto | `test`, `apps` |
+| `ci` | `jenkins` | `test`, `apps` |
+
+Auf `dev` genügt `ssh test`. Jeder private Schlüssel bleibt auf seiner Maschine und wird nur von deren Adresse angenommen. Um die Zugänge zu ändern, bearbeiten Sie `ssh_trust` in `cloudlocal/ansible/group_vars/all/main.yml` und führen Schritt 9 erneut aus. Das Entfernen eines Eintrags löscht keinen installierten Schlüssel: Entfernen Sie ihn auf dem Ziel aus `~/.ssh/authorized_keys`.

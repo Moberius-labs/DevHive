@@ -118,3 +118,14 @@ El identificador de una máquina es `1000` más el último byte de su dirección
 - Alertas: `http://<router>:9090/alerts` (sin notificaciones).
 - Registros centralizados: en `logs`, `/var/log/remote/<máquina>/`.
 - Un servicio en contenedor: `systemctl status sonarqube`, `journalctl -u sonarqube`.
+
+## Conectarse de una máquina a otra
+
+El paso 9 (`./cloudlocal/start.sh <vm|lxc> step9`) crea dos accesos SSH sin contraseña:
+
+| Desde | Usuario | Hacia |
+|---|---|---|
+| `dev` | su cuenta | `test`, `apps` |
+| `ci` | `jenkins` | `test`, `apps` |
+
+En `dev` basta con `ssh test`. Cada clave privada permanece en su máquina y solo se acepta desde su dirección. Para cambiar los accesos, modifique `ssh_trust` en `cloudlocal/ansible/group_vars/all/main.yml` y vuelva a ejecutar el paso 9. Quitar una entrada no borra una clave ya instalada: elimínela de `~/.ssh/authorized_keys` en el destino.

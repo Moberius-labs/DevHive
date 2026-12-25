@@ -1,0 +1,76 @@
+---
+# Lets the machines listed in ssh_trust open SSH sessions on their targets,
+# without a password. Each private key is generated on its own machine and
+# never leaves it. Removing an entry from the list does not remove a key that
+# was already installed: delete it from ~/.ssh/authorized_keys on the target.
+
+- name: List the source and target pairs of this machine
+  ansible.builtin.set_fact:
+    trust_pairs: >-
+      {{ ssh_trust | selectattr('from', 'equalto', inventory_hostname) | subelements('to') }}
+
+- name: Create the SSH key of each user, once
+  ansible.builtin.user:
+    name: "{{ item.user }}"
+    generate_ssh_key: true
+    ssh_key_type: ed25519
+    ssh_key_file: .ssh/id_ed25519
+    ssh_key_comment: "{{ item.user }}@{{ inventory_hostname }}"
+  loop: "{{ ssh_trust | selectattr('from', 'equalto', inventory_hostname) }}"
+  register: trust_keys
+
+# The key is only accepted when it comes from the address of its machine.
+- name: Authorise the key on the targets
+  ansible.posix.authorized_key:
+    user: "{{ admin_user }}"
+    key: >-
+      {{ (trust_keys.results | selectattr('item.user', 'equalto', item.0.user) | first).ssh_public_key }}
+    key_options: 'from="{{ internal_address }}"'
+  delegate_to: "{{ item.1 }}"
+  # One source at a time: several of them write to the same file of a target.
+  throttle: 1
+  loop: "{{ trust_pairs }}"
+  loop_control:
+    label: "{{ item.0.user }} to {{ item.1 }}"
+
+- name: Read the host keys of the targets
+  ansible.builtin.slurp:
+    src: /etc/ssh/ssh_host_ed25519_key.pub
+  delegate_to: "{{ item.1 }}"
+  loop: "{{ trust_pairs }}"
+  loop_control:
+    label: "{{ item.1 }}"
+  register: trust_host_keys
+
+# Read over the Ansible connection, so nobody has to accept a fingerprint.
+- name: Record the host keys of the targets
+  ansible.builtin.known_hosts:
+    path: /etc/ssh/ssh_known_hosts
+    name: "{{ item.1 }}"
+    key: >-
+      {{ item.1 }} {{ (trust_host_keys.results
+      | selectattr('item.1', 'equalto', item.0.1) | first).content | b64decode | trim }}
+  loop: >-
+    {% set names = [] %}
+    {%- for pair in trust_pairs %}
+    {%- for name in [pair.1, pair.1 ~ '.cloudlocal.lan', hostvars[pair.1].internal_address] %}
+    {%- set _ = names.append([pair, name]) %}
+    {%- endfor %}{% endfor %}{{ names }}
+  loop_control:
+    label: "{{ item.1 }}"
+
+- name: Let every user read the recorded host keys
+  ansible.builtin.file:
+    path: /etc/ssh/ssh_known_hosts
+    mode: "0644"
+
+# "ssh test" then logs in with the administration account of the target.
+- name: Set the account used on the targets
+  ansible.builtin.copy:
+    dest: /etc/ssh/ssh_config.d/cloudlocal.conf
+    mode: "0644"
+    content: |
+      {% for name in trust_pairs | map(attribute=1) | unique %}
+      Host {{ name }} {{ name }}.cloudlocal.lan {{ hostvars[name].internal_address }}
+          User {{ admin_user }}
+      {% endfor %}
