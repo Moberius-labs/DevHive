@@ -225,6 +225,8 @@ Después de reiniciar una VM con `vagrant reload`, vuelva a ejecutar `vscode_set
 
 ## 5. Usar el NAS
 
+**Sin el NAS** — Para usar `DevC` sola, ejecute `ENVDEV_NAS=off vagrant up DevC` (PowerShell: `$env:ENVDEV_NAS="off"` antes de `vagrant up DevC`). `~/Devel` es entonces una carpeta del disco local y `/mnt/nas` no se monta. La VM recuerda esta elección; `ENVDEV_NAS=on` restablece el montaje en un aprovisionamiento. En una VM existente: `vagrant rsync DevC` y después `ENVDEV_NAS=off vagrant provision DevC`. Los archivos ya guardados en el NAS permanecen allí y no se copian a la VM.
+
 Inicie `SrvNas` antes de abrir un directorio compartido. Cada VM monta automáticamente el recurso compartido la primera vez que accede a él.
 
 | Recurso compartido | Directorio en la VM | Máquinas autorizadas |

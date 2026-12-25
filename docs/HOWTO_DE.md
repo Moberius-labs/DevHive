@@ -225,6 +225,8 @@ Führen Sie `vscode_setup.sh` nach einem Neustart der VM mit `vagrant reload` er
 
 ## 5. NAS verwenden
 
+**Ohne NAS** — Um `DevC` allein zu nutzen, führen Sie `ENVDEV_NAS=off vagrant up DevC` aus (PowerShell: `$env:ENVDEV_NAS="off"` vor `vagrant up DevC`). `~/Devel` ist dann ein Ordner auf der lokalen Platte, und `/mnt/nas` wird nicht eingehängt. Die VM merkt sich diese Wahl; `ENVDEV_NAS=on` stellt die Freigaben bei einer Provisionierung wieder her. Bei einer vorhandenen VM: `vagrant rsync DevC`, dann `ENVDEV_NAS=off vagrant provision DevC`. Bereits auf dem NAS gespeicherte Dateien bleiben dort und werden nicht auf die VM kopiert.
+
 Starten Sie `SrvNas`, bevor Sie ein gemeinsames Verzeichnis öffnen. Jede VM bindet die Freigabe beim ersten Zugriff automatisch ein.
 
 | Freigabe | Verzeichnis in der VM | Berechtigte Maschinen |
