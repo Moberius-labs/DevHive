@@ -1,0 +1,61 @@
+---
+# Roadmap step 8: GitLab CE, with the low-memory settings and no default password.
+- name: Install the prerequisites
+  ansible.builtin.apt:
+    name: "{{ apt_packages.gitlab }}"
+    state: present
+
+- name: Create the key directory
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    mode: "0755"
+
+# The repository is declared directly, without running a downloaded script.
+- name: Download the GitLab repository key
+  ansible.builtin.get_url:
+    url: https://packages.gitlab.com/gitlab/gitlab-ce/gpgkey
+    dest: /etc/apt/keyrings/gitlab.asc
+    mode: "0644"
+
+- name: Declare the GitLab repository
+  ansible.builtin.copy:
+    dest: /etc/apt/sources.list.d/gitlab.list
+    mode: "0644"
+    content: "deb [signed-by=/etc/apt/keyrings/gitlab.asc] https://packages.gitlab.com/gitlab/gitlab-ce/debian trixie main\n"
+
+- name: Create the GitLab configuration directory
+  ansible.builtin.file:
+    path: /etc/gitlab
+    state: directory
+    mode: "0775"
+
+# Written before installation so that the first configuration uses it.
+- name: Configure GitLab
+  ansible.builtin.copy:
+    dest: /etc/gitlab/gitlab.rb
+    mode: "0600"
+    content: |
+      external_url 'http://git.cloudlocal.lan'
+      gitlab_rails['initial_root_password'] = '{{ vault_gitlab_root_password }}'
+      puma['worker_processes'] = 0
+      sidekiq['concurrency'] = 10
+      prometheus_monitoring['enable'] = false
+      {% if guest_type | default('vm') == 'ct' %}
+      package['modify_kernel_parameters'] = false
+      {% endif %}
+  register: gitlab_rb
+  no_log: true
+
+- name: Install GitLab
+  ansible.builtin.apt:
+    name: gitlab-ce
+    state: present
+    update_cache: true
+  register: gitlab_install
+
+- name: Apply the configuration
+  ansible.builtin.command:
+    cmd: gitlab-ctl reconfigure
+  when: gitlab_rb.changed or gitlab_install.changed
+  changed_when: true

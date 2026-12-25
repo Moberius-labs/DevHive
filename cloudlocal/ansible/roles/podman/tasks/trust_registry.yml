@@ -1,0 +1,20 @@
+---
+# Copy the self-signed certificate of the registry, so that pushes and pulls
+# verify it instead of disabling TLS.
+- name: Read the registry certificate
+  ansible.builtin.slurp:
+    src: /etc/cloudlocal-registry/certs/registry.crt
+  delegate_to: "{{ groups['role_jenkins'] | first }}"
+  register: registry_ca
+
+- name: Create the certificate directory
+  ansible.builtin.file:
+    path: "/etc/containers/certs.d/{{ registry_host }}"
+    state: directory
+    mode: "0755"
+
+- name: Trust the registry
+  ansible.builtin.copy:
+    dest: "/etc/containers/certs.d/{{ registry_host }}/ca.crt"
+    mode: "0644"
+    content: "{{ registry_ca.content | b64decode }}"

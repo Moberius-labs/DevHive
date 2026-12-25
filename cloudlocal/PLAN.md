@@ -1,6 +1,6 @@
 # Cloud local : architecture et feuille de route
 
-Ébauche du 2026-12-25. Rien n'est encore construit : ce document décrit une cible et des choix proposés.
+Ébauche du 2026-12-25. Le code des étapes 1 à 10 est écrit mais n'a pas été exécuté sur un serveur : voir [README.md](README.md). Aucune preuve attendue de la feuille de route n'est donc encore obtenue.
 
 ## Sommaire
 
@@ -8,6 +8,7 @@
 2. [Enjeux](#2-enjeux)
 3. [Analyse architecturale](#3-analyse-architecturale)
 4. [Analyse fonctionnelle par technologie](#4-analyse-fonctionnelle-par-technologie)
+4 bis. [Deux modèles au choix](#4-bis-deux-modèles-au-choix)
 5. [Ce qui est repris de DevHive](#5-ce-qui-est-repris-de-devhive)
 6. [Matériel](#6-matériel)
 7. [Feuille de route](#7-feuille-de-route)
@@ -131,7 +132,7 @@ flowchart LR
 | GDB, Valgrind, sanitizers, clang-tidy, cppcheck | déboguer et analyser | paquets | Valgrind est lent sur de gros programmes | un défaut détecté |
 | GitLab CE | héberger le code | 2,5 Go de mémoire au moins | gourmand | un dépôt cloné |
 | Jenkins | enchaîner compilation, tests et publication | GitLab, agents | à relier à GitLab, rien n'existe aujourd'hui | un *commit* qui déclenche la chaîne |
-| SonarQube | mesurer la qualité du code | PostgreSQL, `vm.max_map_count` | analyse C et C++ à vérifier selon l'édition | un rapport |
+| SonarQube | mesurer la qualité du code | PostgreSQL, `vm.max_map_count` | l'édition Community n'analyse pas le C ni le C++ | un rapport |
 | Redmine | suivre le projet | PostgreSQL | recoupe les tickets de GitLab | à confirmer |
 | PostgreSQL | stocker les données | disque | à sauvegarder séparément | une base restaurée |
 
@@ -144,6 +145,54 @@ flowchart LR
 | rsyslog | centraliser les journaux | réseau | pas de chiffrement dans la configuration actuelle | les journaux d'une VM |
 | Prometheus, Grafana | superviser | un agent par VM | l'existant ne surveille que lui-même | un tableau de bord des VM |
 | Portail (nginx) | montrer l'état des serveurs | inventaire | teste les ports, pas la santé des services | la page d'état |
+
+## 4 bis. Deux modèles au choix
+
+L'opérateur choisit **avant** le déploiement, avec `cloudlocal/start.sh`.
+
+| Modèle | Dossier | Contenu |
+|---|---|---|
+| **VM** | `cloudlocal/` | 13 machines virtuelles |
+| **LXC** | [cloudlocal-lxc/](../cloudlocal-lxc/README.md) | 10 conteneurs et 3 VM |
+
+```mermaid
+flowchart TB
+    start{"cloudlocal/start.sh"}
+    start -->|vm| a["13 VM"]
+    start -->|lxc| b["Modèle LXC"]
+    b --> vm["VM : routeur et NTP,<br/>stockage, laboratoire"]
+    b --> ct["Conteneurs : développement, test, base,<br/>CI, git, qualité, supervision, projet,<br/>journaux, portail"]
+```
+
+### Placement dans le modèle LXC
+
+| Type | Forme | Raison ou précaution |
+|---|---|---|
+| Routeur et NTP | **VM** | point de passage de tout le réseau, et il doit régler son horloge |
+| Stockage | **VM** | OpenMediaVault et le serveur NFS demandent leur propre noyau et leur disque |
+| Laboratoire k3s | **VM** | Kubernetes dans un conteneur demande des droits étendus |
+| Journaux, portail, base, Jenkins | LXC | cas simples |
+| Développement, test | LXC | `perf` peut être limité ; pas de montage NFS |
+| GitLab | LXC | réglages du noyau désactivés ; configuration moins courante que la VM |
+| SonarQube | LXC avec Podman | limites mémoire réglées sur l'hôte Proxmox |
+| Supervision, projet, registre | LXC avec Podman | option `nesting`, sans trousseau de clés du noyau |
+
+Le placement se modifie dans [placement.yml](../cloudlocal-lxc/placement.yml). Le routeur, le stockage et le laboratoire restent des VM.
+
+### Comparaison
+
+| Critère | VM | LXC |
+|---|---|---|
+| Isolation | noyau séparé par machine | noyau de l'hôte partagé |
+| Mémoire et disque | réservés par machine | consommation moindre attendue, à mesurer |
+| Démarrage | plus lent | plus rapide |
+| NAS depuis le poste de développement | montage à la demande | non : `~/Devel` sur le disque local |
+| Horloge | chaque VM suit le routeur | les conteneurs suivent l'hôte Proxmox : régler l'hôte sur la même source |
+| Risque propre | aucun particulier | Podman et GitLab en conteneur sont à éprouver |
+
+**Recommandation** : commencer par le modèle VM, plus prévisible. Passer au modèle LXC si la mémoire manque.
+
+Les deux modèles utilisent les mêmes adresses : un seul peut être déployé à la fois. Passer de l'un à l'autre demande de sauvegarder les données, détruire, puis redéployer.
 
 ## 5. Ce qui est repris de DevHive
 

@@ -1,0 +1,106 @@
+---
+# DHCP and DNS (dnsmasq), time (chrony), routing, NAT and port forwarding (nftables).
+# Only the two cloudlocal tables are replaced, and the file is checked first.
+
+- name: Identify the internal and external interfaces
+  ansible.builtin.set_fact:
+    lan_if: >-
+      {{ ansible_facts.interfaces | map('replace', '-', '_') | map('extract', ansible_facts)
+         | selectattr('ipv4', 'defined') | selectattr('ipv4.address', 'equalto', router_address)
+         | map(attribute='device') | first }}
+    wan_if: "{{ ansible_facts.default_ipv4.interface }}"
+
+- name: Check that the two interfaces differ
+  ansible.builtin.assert:
+    that: lan_if != wan_if
+
+- name: Create the dnsmasq configuration directory
+  ansible.builtin.file:
+    path: /etc/dnsmasq.d
+    state: directory
+    mode: "0755"
+
+# Written before installation, so that dnsmasq never serves the external network.
+- name: Configure DHCP and DNS
+  ansible.builtin.copy:
+    dest: /etc/dnsmasq.d/cloudlocal.conf
+    mode: "0644"
+    content: |
+      interface={{ lan_if }}
+      except-interface=lo
+      bind-dynamic
+      domain-needed
+      bogus-priv
+      domain=cloudlocal.lan
+      local=/cloudlocal.lan/
+      no-resolv
+      {% for server in upstream_dns %}
+      server={{ server }}
+      {% endfor %}
+      # One record per VM, with and without the domain.
+      {% for name, vm in vm_types.items() %}
+      host-record={{ name }},{{ name }}.cloudlocal.lan,{{ internal_prefix }}.{{ vm.host }}
+      {% endfor %}
+      # Addresses for the extra machines plugged into the internal bridge.
+      dhcp-authoritative
+      dhcp-range={{ internal_prefix }}.100,{{ internal_prefix }}.200,255.255.255.0,12h
+      dhcp-option=option:router,{{ router_address }}
+      dhcp-option=option:dns-server,{{ router_address }}
+      dhcp-option=option:ntp-server,{{ router_address }}
+  register: dnsmasq_conf
+
+- name: Install the router packages
+  ansible.builtin.apt:
+    name: "{{ apt_packages.router }}"
+    state: present
+    update_cache: true
+
+- name: Run dnsmasq
+  ansible.builtin.systemd_service:
+    name: dnsmasq
+    enabled: true
+    state: "{{ 'restarted' if dnsmasq_conf.changed else 'started' }}"
+
+- name: Serve the time to the internal network
+  ansible.builtin.copy:
+    dest: /etc/chrony/conf.d/cloudlocal.conf
+    mode: "0644"
+    content: |
+      allow {{ internal_prefix }}.0/24
+      local stratum 10
+  register: chrony_conf
+
+- name: Run chrony
+  ansible.builtin.systemd_service:
+    name: chrony
+    enabled: true
+    state: "{{ 'restarted' if chrony_conf.changed else 'started' }}"
+
+- name: Enable IPv4 forwarding
+  ansible.builtin.copy:
+    dest: /etc/sysctl.d/99-cloudlocal-router.conf
+    mode: "0644"
+    content: "net.ipv4.ip_forward=1\n"
+  register: forwarding
+
+- name: Apply IPv4 forwarding
+  ansible.builtin.command:
+    cmd: sysctl -p /etc/sysctl.d/99-cloudlocal-router.conf
+  when: forwarding.changed
+  changed_when: true
+
+- name: Configure the firewall
+  ansible.builtin.template:
+    src: nftables.conf.j2
+    dest: /etc/nftables.conf
+    mode: "0755"
+    backup: true
+    validate: /usr/sbin/nft -c -f %s
+  register: nftables_conf
+
+# A reload is atomic; a restart would flush every rule first.
+- name: Run nftables
+  ansible.builtin.systemd_service:
+    name: nftables
+    enabled: true
+    state: "{{ 'reloaded' if nftables_conf.changed else 'started' }}"

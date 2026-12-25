@@ -1,13 +1,72 @@
 # Cloud local
 
-Environnement de développement sur Proxmox VE, en préparation : **rien n'est encore déployable**. Il reprend les types de VM, les paquets et les exigences de DevHive, sans Vagrant ni VirtualBox. Voir [PLAN.md](PLAN.md).
+Environnement de développement sur Proxmox VE. Il reprend les types de VM, les paquets et les exigences de DevHive, sans Vagrant, VirtualBox ni Docker. Voir [PLAN.md](PLAN.md).
 
-| Dossier | Contenu prévu |
+> **État au 2026-12-25 : le code des étapes 1 à 10 est écrit, mais rien n'a été exécuté sur un serveur Proxmox.** Voir [ce qui a été vérifié](#ce-qui-a-été-vérifié).
+
+## Choisir le modèle
+
+Ce dossier décrit le modèle **VM**. Un modèle **LXC** existe dans [../cloudlocal-lxc/](../cloudlocal-lxc/README.md). `./start.sh` demande lequel déployer ; la comparaison est dans le [plan](PLAN.md#4-bis-deux-modèles-au-choix).
+
+## Prérequis
+
+- Un serveur avec Proxmox VE installé.
+- Un poste de contrôle Linux avec Terraform 1.9 ou plus, Ansible et une clé SSH.
+
+## Déploiement
+
+| Étape | Où | Commande |
+|---|---|---|
+| 1. Réseau et jeton d'API | hôte Proxmox | `proxmox/01-prepare-host.sh` |
+| 2. Modèle Debian 13 | hôte Proxmox | `proxmox/02-create-template.sh` |
+| 3 et suivantes | poste de contrôle | copier `terraform/terraform.tfvars.example` vers `terraform.tfvars`, l'adapter, puis `scripts/deploy.sh` |
+| 6. Sauvegarde | hôte Proxmox | `proxmox/06-configure-backup.sh`, puis `proxmox/06-restore-test.sh <VMID>` |
+
+`scripts/deploy.sh step5` n'applique que les rôles d'une étape (`step4`, `step5`, `step7` à `step10`).
+
+Les mots de passe sont générés au premier lancement, chiffrés dans `ansible/group_vars/all/vault.yml`. La clé est dans `~/.cloudlocal-vault-pass` : **sauvegardez-la**, les secrets sont illisibles sans elle.
+
+Les services web sont accessibles par l'adresse externe du routeur, sur les ports de `web_forwards` dans [main.yml](ansible/group_vars/all/main.yml).
+
+## À faire à la main
+
+- Installer Proxmox VE, et Proxmox Backup Server sur la seconde machine.
+- Jenkins : assistant de premier démarrage, greffons, déclaration de la VM `test` comme agent `test`, lien avec GitLab, puis le [Jenkinsfile](examples/hello-cross/Jenkinsfile).
+- Construire et publier les images `toolchain` et `hello` avant le [job k3s](examples/hello-cross/k8s/job.yaml).
+
+## Limites connues
+
+- **SonarQube Community n'analyse pas le C ni le C++.** Il faut une édition payante ou un greffon tiers ; `clang-tidy` et `cppcheck` restent utilisables.
+- Les alertes sont visibles dans Prometheus, sans envoi de notification.
+- GitLab annonce l'adresse `git.cloudlocal.lan` : depuis l'extérieur, certains liens ne fonctionneront pas.
+- Les journaux circulent sans chiffrement sur le réseau interne, et le routeur ne filtre pas ce qui lui est adressé.
+- Les services conteneurisés tournent avec les droits `root` ; le mode sans privilèges reste celui du développeur.
+- La VM `storage` est protégée contre `terraform destroy` : ses données ne survivent pas à une suppression de la VM faite autrement.
+
+## Ce qui a été vérifié
+
+| Élément | Vérification |
 |---|---|
-| `terraform/` | création des VM sur Proxmox |
-| `ansible/` | configuration des VM (Debian 13, Podman) |
-| `containers/` | services Quadlet et images de compilation croisée |
+| Terraform | `validate`, et `plan` donnant 13 VM |
+| Ansible | syntaxe du playbook |
+| Paquets Debian | installation simulée sur Debian 13, rôle par rôle |
+| Unités Quadlet | générées sans erreur par Podman |
+| Exemple C++ | compilé et testé en natif, ARM 64 et ARM 32 |
+| Pare-feu | règles chargées dans un espace réseau isolé |
+| Secrets et page d'état | exécutés localement |
+| Scripts Proxmox | syntaxe et ShellCheck seulement |
 
-Les rôles sont copiés depuis `../ansible/` puis adaptés un par un ; les deux environnements ne partagent aucun fichier. Un paquet ajouté d'un côté doit être reporté à la main de l'autre.
+Aucun rôle n'a été appliqué à une machine. Les points les plus incertains sont OpenMediaVault avec cloud-init, les scripts Proxmox et la première installation de GitLab et SonarQube.
+
+## Organisation
+
+| Dossier | Contenu |
+|---|---|
+| `proxmox/` | scripts exécutés sur l'hôte |
+| `terraform/` | création des VM |
+| `ansible/` | configuration des VM |
+| `containers/` | image de compilation croisée |
+| `examples/hello-cross/` | projet C++ d'exemple |
+| `scripts/` | secrets et déploiement |
 
 N'enregistrez jamais dans git un fichier d'état ou de variables Terraform.

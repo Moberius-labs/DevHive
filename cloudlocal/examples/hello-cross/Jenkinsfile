@@ -1,0 +1,18 @@
+// Roadmap step 8: from a commit to tested binaries for every target.
+pipeline {
+    // The test VM is registered in Jenkins as an agent with the label "test".
+    agent { label 'test' }
+    stages {
+        stage('Build and test') {
+            steps {
+                // Stops at the first target that fails.
+                sh 'for t in native aarch64 armhf; do ./examples/hello-cross/build.sh "$t"; done'
+            }
+        }
+    }
+    post {
+        success {
+            archiveArtifacts artifacts: 'examples/hello-cross/build/*/hello'
+        }
+    }
+}

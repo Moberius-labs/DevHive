@@ -1,0 +1,79 @@
+---
+# Roadmap step 10: single-node Kubernetes laboratory. k3s runs containerd;
+# the images are built with Podman and pulled from the private registry.
+- name: Install the prerequisites
+  ansible.builtin.apt:
+    name: "{{ apt_packages.k3s }}"
+    state: present
+
+# The binary is checked against the checksum file of the same release.
+- name: Download k3s
+  ansible.builtin.get_url:
+    url: "https://github.com/k3s-io/k3s/releases/download/{{ k3s_version | urlencode }}/k3s"
+    checksum: "sha256:https://github.com/k3s-io/k3s/releases/download/{{ k3s_version | urlencode }}/sha256sum-amd64.txt"
+    dest: /usr/local/bin/k3s
+    mode: "0755"
+  register: k3s_binary
+
+- name: Create the k3s configuration directory
+  ansible.builtin.file:
+    path: /etc/rancher/k3s
+    state: directory
+    mode: "0755"
+
+- name: Read the registry certificate
+  ansible.builtin.slurp:
+    src: /etc/cloudlocal-registry/certs/registry.crt
+  delegate_to: "{{ groups['role_jenkins'] | first }}"
+  register: registry_ca
+
+- name: Install the registry certificate
+  ansible.builtin.copy:
+    dest: /etc/rancher/k3s/registry-ca.crt
+    mode: "0644"
+    content: "{{ registry_ca.content | b64decode }}"
+
+- name: Declare the private registry
+  ansible.builtin.copy:
+    dest: /etc/rancher/k3s/registries.yaml
+    mode: "0600"
+    content: |
+      configs:
+        "{{ registry_host }}":
+          auth:
+            username: {{ admin_user }}
+            password: "{{ vault_registry_password }}"
+          tls:
+            ca_file: /etc/rancher/k3s/registry-ca.crt
+  register: k3s_registries
+  no_log: true
+
+- name: Declare the k3s service
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/k3s.service
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=k3s laboratory
+      After=network-online.target
+      Wants=network-online.target
+
+      [Service]
+      Type=notify
+      ExecStart=/usr/local/bin/k3s server --write-kubeconfig-mode 0600
+      KillMode=process
+      Delegate=yes
+      LimitNOFILE=1048576
+      TasksMax=infinity
+      Restart=always
+
+      [Install]
+      WantedBy=multi-user.target
+  register: k3s_unit
+
+- name: Run k3s
+  ansible.builtin.systemd_service:
+    name: k3s
+    enabled: true
+    daemon_reload: true
+    state: "{{ 'restarted' if k3s_binary.changed or k3s_registries.changed or k3s_unit.changed else 'started' }}"

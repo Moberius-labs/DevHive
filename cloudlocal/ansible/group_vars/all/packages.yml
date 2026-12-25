@@ -1,5 +1,5 @@
 ---
-# Packages taken from the DevHive roles; Docker is replaced by Podman.
+# Debian 13 packages of each role, taken from DevHive. Podman replaces Docker.
 # The "common" list applies to every VM.
 apt_packages:
   common:
@@ -14,9 +14,10 @@ apt_packages:
   - sshpass
   - nfs-common
   - sudo
-  - cloud-guest-utils
   - rsyslog
   - chrony
+  - prometheus-node-exporter
+  - qemu-guest-agent
   devc:
   - build-essential
   - clang
@@ -65,6 +66,13 @@ apt_packages:
   - rsync
   - tcpdump
   - podman
+  - gcc-aarch64-linux-gnu
+  - g++-aarch64-linux-gnu
+  - gcc-arm-linux-gnueabihf
+  - g++-arm-linux-gnueabihf
+  - qemu-user
+  - qemu-user-binfmt
+  - git
   test:
   - build-essential
   - cmake
@@ -80,16 +88,29 @@ apt_packages:
   - gcovr
   - python3-venv
   - podman
+  - gcc-aarch64-linux-gnu
+  - g++-aarch64-linux-gnu
+  - gcc-arm-linux-gnueabihf
+  - g++-arm-linux-gnueabihf
+  - qemu-user
+  - qemu-user-binfmt
+  - git
+  - openssh-server
+  - openjdk-21-jre
   postgresql:
   - postgresql
   - postgresql-client
   - acl
+  - python3-psycopg2
   jenkins:
   - ca-certificates
   - curl
   - fontconfig
   - gnupg
   - openjdk-21-jre
+  - podman
+  - apache2-utils
+  - openssl
   gitlab:
   - ca-certificates
   - curl
@@ -115,8 +136,8 @@ apt_packages:
   - dnsmasq
   - chrony
   - nftables
-
-# Python packages installed in ~/.venv/envdev.
+  k3s:
+  - curl
 pip_packages:
   devc:
   - paramiko
@@ -130,8 +151,6 @@ pip_packages:
   test:
   - pytest
   - robotframework
-
-# Packages that need a third-party repository.
 third_party_packages:
   jenkins:
   - jenkins

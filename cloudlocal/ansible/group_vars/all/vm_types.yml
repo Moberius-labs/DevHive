@@ -1,15 +1,18 @@
 ---
-# VM types taken from DevHive. All VMs run Debian 13.
+# The single list of VMs, read by Terraform and Ansible.
+# host: last byte of the address on the internal network.
+# Memory was raised for test, database, ci and git compared with DevHive.
 vm_types:
-  dev: { role: devc, memory_mb: 4096, vcpus: 6 }
-  test: { role: test, memory_mb: 1024, vcpus: 2 }
-  database: { role: postgresql, memory_mb: 512, vcpus: 2 }
-  ci: { role: jenkins, memory_mb: 1024, vcpus: 4 }
-  git: { role: gitlab, memory_mb: 2560, vcpus: 4 }
-  quality: { role: sonarqube, memory_mb: 3072, vcpus: 2 }
-  monitoring: { role: monitoring, memory_mb: 1024, vcpus: 2 }
-  project: { role: project, memory_mb: 1024, vcpus: 2 }
-  storage: { role: nas, memory_mb: 1024, vcpus: 2 }
-  logs: { role: logs, memory_mb: 512, vcpus: 1 }
-  portal: { role: web, memory_mb: 512, vcpus: 1 }
-  router: { role: router, memory_mb: 512, vcpus: 1 }
+  dev: { role: devc, host: 5, memory_mb: 4096, vcpus: 6, disk_gb: 60 }
+  test: { role: test, host: 6, memory_mb: 2048, vcpus: 2, disk_gb: 30 }
+  database: { role: postgresql, host: 7, memory_mb: 1024, vcpus: 2, disk_gb: 30 }
+  ci: { role: jenkins, host: 8, memory_mb: 2048, vcpus: 4, disk_gb: 40 }
+  git: { role: gitlab, host: 9, memory_mb: 4096, vcpus: 4, disk_gb: 40 }
+  quality: { role: sonarqube, host: 10, memory_mb: 3072, vcpus: 2, disk_gb: 30 }
+  monitoring: { role: monitoring, host: 11, memory_mb: 1024, vcpus: 2, disk_gb: 30 }
+  project: { role: project, host: 12, memory_mb: 1024, vcpus: 2, disk_gb: 20 }
+  storage: { role: nas, host: 13, memory_mb: 1024, vcpus: 2, disk_gb: 20 }
+  logs: { role: logs, host: 14, memory_mb: 512, vcpus: 1, disk_gb: 30 }
+  portal: { role: web, host: 15, memory_mb: 512, vcpus: 1, disk_gb: 10 }
+  lab: { role: k3s, host: 20, memory_mb: 4096, vcpus: 2, disk_gb: 30 }
+  router: { role: router, host: 254, memory_mb: 512, vcpus: 1, disk_gb: 10 }

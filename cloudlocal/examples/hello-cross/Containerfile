@@ -1,0 +1,6 @@
+# Image of the sample program, for the registry and the k3s laboratory.
+# Build from this directory, after "./build.sh native":
+#   podman build -t ci.cloudlocal.lan:5000/hello:1 .
+FROM docker.io/library/debian:13-slim
+COPY build/native/hello /usr/local/bin/hello
+CMD ["/usr/local/bin/hello"]

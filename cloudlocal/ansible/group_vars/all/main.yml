@@ -1,0 +1,33 @@
+---
+# Settings shared by all roles. Passwords are in vault.yml (see scripts/init-secrets.sh).
+
+# Container images, pinned to a version.
+images:
+  registry: docker.io/library/registry:3.1.5
+  sonarqube: docker.io/library/sonarqube:26.12.0.136340-community
+  prometheus: docker.io/prom/prometheus:v3.17.0
+  grafana: docker.io/grafana/grafana:13.4.1
+  redmine: docker.io/library/redmine:6.1.7
+
+k3s_version: v1.37.4+k3s1
+
+# Addresses of the central services, built from the VM list.
+router_address: "{{ internal_prefix }}.{{ vm_types.router.host }}"
+nas_address: "{{ internal_prefix }}.{{ vm_types.storage.host }}"
+log_server_address: "{{ internal_prefix }}.{{ vm_types.logs.host }}"
+database_address: "{{ internal_prefix }}.{{ vm_types.database.host }}"
+registry_host: "ci.cloudlocal.lan:5000"
+
+# Set to false to run a VM without the NAS shares.
+use_nas: true
+
+# Ports of the router forwarded to internal services: [port, VM, service port].
+web_forwards:
+  - { port: 8080, vm: ci, dport: 8080 }
+  - { port: 8081, vm: git, dport: 80 }
+  - { port: 9000, vm: quality, dport: 9000 }
+  - { port: 3000, vm: monitoring, dport: 3000 }
+  - { port: 9090, vm: monitoring, dport: 9090 }
+  - { port: 3001, vm: project, dport: 3000 }
+  - { port: 8088, vm: storage, dport: 80 }
+  - { port: 8000, vm: portal, dport: 80 }

@@ -1,0 +1,56 @@
+---
+# Roadmap step 7. Copied from DevHive and adapted.
+# The central server receives syslog messages on TCP port 514 and stores them by host.
+- name: Install rsyslog and logrotate
+  ansible.builtin.apt:
+    name:
+      - rsyslog
+      - logrotate
+    state: present
+
+- name: Create the remote log directory
+  ansible.builtin.file:
+    path: /var/log/remote
+    state: directory
+    owner: root
+    group: adm
+    mode: "0750"
+
+- name: Receive logs from the other VMs
+  ansible.builtin.copy:
+    dest: /etc/rsyslog.d/10-cloudlocal-server.conf
+    mode: "0644"
+    content: |
+      module(load="imtcp")
+      template(name="cloudlocalRemoteFile" type="string"
+               string="/var/log/remote/%HOSTNAME:::secpath-replace%/%PROGRAMNAME:::secpath-replace%.log")
+      ruleset(name="cloudlocalRemote") {
+          action(type="omfile" dynaFile="cloudlocalRemoteFile")
+          stop
+      }
+      input(type="imtcp" port="514" ruleset="cloudlocalRemote")
+  register: log_server_conf
+
+- name: Rotate the remote logs
+  ansible.builtin.copy:
+    dest: /etc/logrotate.d/cloudlocal-remote
+    mode: "0644"
+    content: |
+      /var/log/remote/*/*.log {
+          daily
+          rotate 14
+          compress
+          delaycompress
+          missingok
+          notifempty
+          sharedscripts
+          postrotate
+              /usr/lib/rsyslog/rsyslog-rotate
+          endscript
+      }
+
+- name: Ensure rsyslog is running
+  ansible.builtin.service:
+    name: rsyslog
+    enabled: true
+    state: "{{ 'restarted' if log_server_conf.changed else 'started' }}"

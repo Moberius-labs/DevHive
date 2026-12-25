@@ -1,0 +1,63 @@
+---
+# Roadmap step 8: one PostgreSQL server for the projects, SonarQube and Redmine.
+# Passwords are passed as parameters, never inserted into SQL text, and are
+# updated when the vault changes.
+- name: Install PostgreSQL
+  ansible.builtin.apt:
+    name: "{{ apt_packages.postgresql }}"
+    state: present
+
+- name: Listen on the internal network
+  ansible.builtin.lineinfile:
+    path: /etc/postgresql/17/main/postgresql.conf
+    regexp: "^#?listen_addresses\\s*="
+    line: "listen_addresses = 'localhost,{{ internal_address }}'"
+  register: pg_listen
+
+# Each account may only open its own databases, and only from the VMs that need it.
+- name: Allow the connections
+  community.postgresql.postgresql_pg_hba:
+    dest: /etc/postgresql/17/main/pg_hba.conf
+    contype: host
+    users: "{{ item.user }}"
+    databases: "{{ item.databases }}"
+    source: "{{ internal_prefix }}.{{ vm_types[item.from].host }}/32"
+    method: scram-sha-256
+  loop:
+    - { user: developer, databases: "dev,test,prod", from: dev }
+    - { user: developer, databases: "dev,test,prod", from: test }
+    - { user: developer, databases: "dev,test,prod", from: ci }
+    - { user: sonar, databases: sonar, from: quality }
+    - { user: redmine, databases: redmine, from: project }
+  register: pg_hba
+
+- name: Run PostgreSQL
+  ansible.builtin.systemd_service:
+    name: postgresql@17-main
+    enabled: true
+    state: "{{ 'restarted' if pg_listen.changed or pg_hba.changed else 'started' }}"
+
+- name: Create the accounts
+  community.postgresql.postgresql_user:
+    name: "{{ item.name }}"
+    password: "{{ item.password }}"
+  become_user: postgres
+  loop:
+    - { name: developer, password: "{{ vault_db_developer_password }}" }
+    - { name: sonar, password: "{{ vault_db_sonar_password }}" }
+    - { name: redmine, password: "{{ vault_db_redmine_password }}" }
+  no_log: true
+
+- name: Create the databases
+  community.postgresql.postgresql_db:
+    name: "{{ item.name }}"
+    owner: "{{ item.owner }}"
+    encoding: UTF8
+    template: template0
+  become_user: postgres
+  loop:
+    - { name: dev, owner: developer }
+    - { name: test, owner: developer }
+    - { name: prod, owner: developer }
+    - { name: sonar, owner: sonar }
+    - { name: redmine, owner: redmine }

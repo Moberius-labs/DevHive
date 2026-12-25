@@ -1,0 +1,110 @@
+---
+# Base configuration of every VM: packages, logs, time, monitoring agent and,
+# when wanted, the NAS shares. The LXC variant sets guest_type to "ct": a
+# container needs no guest agent and uses the clock of the Proxmox host. Names are resolved by the router, so /etc/hosts
+# is left to cloud-init.
+
+- name: Install the base packages
+  ansible.builtin.apt:
+    name: >-
+      {{ apt_packages.common
+         if guest_type | default('vm') == 'vm'
+         else apt_packages.common | difference(['qemu-guest-agent', 'chrony']) }}
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Start the guest agent and the monitoring agent
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    state: started
+  loop: >-
+    {{ ['prometheus-node-exporter']
+       + (['qemu-guest-agent'] if guest_type | default('vm') == 'vm' else []) }}
+
+# Logs are queued on disk while the log server is unavailable.
+- name: Forward the logs to the central server
+  when: "'role_logs' not in group_names"
+  block:
+    - name: Create the journald configuration directory
+      ansible.builtin.file:
+        path: /etc/systemd/journald.conf.d
+        state: directory
+        mode: "0755"
+
+    - name: Send journal entries to rsyslog
+      ansible.builtin.copy:
+        dest: /etc/systemd/journald.conf.d/cloudlocal.conf
+        mode: "0644"
+        content: |
+          [Journal]
+          ForwardToSyslog=yes
+      register: journald_conf
+
+    - name: Restart journald
+      ansible.builtin.systemd_service:
+        name: systemd-journald
+        state: restarted
+      when: journald_conf.changed
+
+    - name: Configure the forwarding
+      ansible.builtin.copy:
+        dest: /etc/rsyslog.d/90-cloudlocal-forward.conf
+        mode: "0644"
+        content: |
+          *.* action(type="omfwd" target="{{ log_server_address }}" port="514" protocol="tcp"
+                     queue.type="LinkedList" queue.filename="cloudlocal_forward" queue.maxDiskSpace="200m"
+                     queue.saveOnShutdown="on" action.resumeRetryCount="-1")
+      register: forward_conf
+
+    - name: Run rsyslog
+      ansible.builtin.systemd_service:
+        name: rsyslog
+        enabled: true
+        state: "{{ 'restarted' if forward_conf.changed else 'started' }}"
+
+# The router is the time server; OpenMediaVault manages the clock of the NAS.
+- name: Synchronise the clock with the router
+  when:
+    - "'role_router' not in group_names and 'role_nas' not in group_names"
+    - guest_type | default('vm') == 'vm'
+  block:
+    - name: Declare the time server
+      ansible.builtin.copy:
+        dest: /etc/chrony/sources.d/cloudlocal.sources
+        mode: "0644"
+        content: "server {{ router_address }} iburst prefer\n"
+      register: ntp_source
+
+    - name: Run chrony
+      ansible.builtin.systemd_service:
+        name: chrony
+        enabled: true
+        state: "{{ 'restarted' if ntp_source.changed else 'started' }}"
+
+# Shares are mounted on first access, so a VM boots even when the NAS is down.
+- name: Mount the NAS shares on demand
+  when: use_nas | bool and 'role_nas' not in group_names and 'role_router' not in group_names
+  vars:
+    workspaces: { role_devc: dev, role_test: test }
+    workspace: "{{ workspaces.keys() | intersect(group_names) | first | default('') }}"
+    nas_mounts: >-
+      {{ [{'path': '/mnt/nas', 'share': 'data'}]
+         + ([{'path': '/home/' ~ admin_user ~ '/Devel', 'share': workspaces[workspace]}] if workspace else []) }}
+  block:
+    - name: List the shares in /etc/fstab
+      ansible.posix.mount:
+        path: "{{ item.path }}"
+        src: "{{ nas_address }}:/{{ item.share }}"
+        fstype: nfs4
+        opts: x-systemd.automount,_netdev,nofail
+        state: present
+      loop: "{{ nas_mounts }}"
+      register: nas_fstab
+
+    - name: Start the automounts
+      ansible.builtin.systemd_service:
+        name: "{{ item.path[1:] | replace('/', '-') }}.automount"
+        state: started
+        daemon_reload: true
+      loop: "{{ nas_mounts }}"

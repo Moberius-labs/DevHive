@@ -1,0 +1,86 @@
+---
+# Roadmap step 8: SonarQube, with its database on the PostgreSQL VM.
+# Warning: the Community Build does not analyse C or C++. See the README.
+- name: Raise the memory map limit needed by Elasticsearch
+  ansible.builtin.copy:
+    dest: /etc/sysctl.d/99-cloudlocal-sonarqube.conf
+    mode: "0644"
+    content: "vm.max_map_count=524288\nfs.file-max=131072\n"
+  register: sonar_sysctl
+  # A container cannot set kernel limits: they are set on the Proxmox host.
+  when: guest_type | default('vm') == 'vm'
+
+- name: Apply the limits
+  ansible.builtin.command:
+    cmd: sysctl -p /etc/sysctl.d/99-cloudlocal-sonarqube.conf
+  when: sonar_sysctl is changed
+  changed_when: true
+
+# The password is kept in a file readable by root only.
+- name: Write the service environment
+  ansible.builtin.copy:
+    dest: /etc/cloudlocal-sonarqube.env
+    mode: "0600"
+    content: |
+      SONAR_JDBC_URL=jdbc:postgresql://{{ database_address }}:5432/sonar
+      SONAR_JDBC_USERNAME=sonar
+      SONAR_JDBC_PASSWORD={{ vault_db_sonar_password }}
+  register: sonar_env
+  no_log: true
+
+- name: Declare the SonarQube service
+  ansible.builtin.copy:
+    dest: /etc/containers/systemd/sonarqube.container
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=cloudlocal SonarQube
+
+      [Container]
+      Image={{ images.sonarqube }}
+      PublishPort=9000:9000
+      EnvironmentFile=/etc/cloudlocal-sonarqube.env
+      Volume=sonarqube_data:/opt/sonarqube/data
+      Volume=sonarqube_extensions:/opt/sonarqube/extensions
+      Volume=sonarqube_logs:/opt/sonarqube/logs
+      Ulimit=nofile=65536:65536
+
+      [Service]
+      Restart=always
+      TimeoutStartSec=900
+
+      [Install]
+      WantedBy=multi-user.target
+  register: sonar_unit
+
+- name: Run SonarQube
+  ansible.builtin.systemd_service:
+    name: sonarqube
+    daemon_reload: true
+    state: "{{ 'restarted' if sonar_unit.changed or sonar_env.changed else 'started' }}"
+
+- name: Wait for SonarQube
+  ansible.builtin.uri:
+    url: http://127.0.0.1:9000/api/system/status
+  register: sonar_status
+  until: sonar_status.json.status | default('') == 'UP'
+  retries: 60
+  delay: 10
+
+# 401 means that the default password was already replaced.
+- name: Replace the default administrator password
+  ansible.builtin.uri:
+    url: http://127.0.0.1:9000/api/users/change_password
+    method: POST
+    url_username: admin
+    url_password: admin
+    force_basic_auth: true
+    body_format: form-urlencoded
+    body:
+      login: admin
+      previousPassword: admin
+      password: "{{ vault_sonar_admin_password }}"
+    status_code: [204, 401]
+  register: sonar_password
+  changed_when: sonar_password.status == 204
+  no_log: true
