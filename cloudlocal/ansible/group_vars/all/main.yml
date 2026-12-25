@@ -41,3 +41,10 @@ web_forwards:
 #     port: 8000
 #     env: { GREETING: "bonjour" }
 applications: []
+
+# SSH access between machines: the user of the machine "from" may log in as the
+# administration account of each machine listed in "to". Keep it short: every
+# entry lets a compromised source reach its targets.
+ssh_trust:
+  - { from: dev, user: "{{ admin_user }}", to: [test, apps] }
+  - { from: ci, user: jenkins, to: [test, apps] }

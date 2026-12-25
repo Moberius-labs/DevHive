@@ -118,3 +118,14 @@ The ID of a guest is `1000` plus the last byte of its address. Also back up, out
 - Alerts: `http://<router>:9090/alerts` (no notification).
 - Central logs: on `logs`, `/var/log/remote/<machine>/`.
 - A service in a container: `systemctl status sonarqube`, `journalctl -u sonarqube`.
+
+## Connect from one machine to another
+
+Step 9 (`./cloudlocal/start.sh <vm|lxc> step9`) creates two passwordless SSH accesses:
+
+| From | User | To |
+|---|---|---|
+| `dev` | your account | `test`, `apps` |
+| `ci` | `jenkins` | `test`, `apps` |
+
+On `dev`, `ssh test` is enough. Each private key stays on its machine and is only accepted from its address. To change the accesses, edit `ssh_trust` in `cloudlocal/ansible/group_vars/all/main.yml`, then run step 9 again. Removing an entry does not delete an installed key: remove it from `~/.ssh/authorized_keys` on the target.

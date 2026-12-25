@@ -19,12 +19,13 @@
     content: "{{ admin_user }} ALL=(ALL) NOPASSWD: ALL\n"
     validate: /usr/sbin/visudo -cf %s
 
-- name: Give it the SSH keys of root
-  ansible.builtin.copy:
-    src: /root/.ssh/
-    dest: "/home/{{ admin_user }}/.ssh/"
-    remote_src: true
-    owner: "{{ admin_user }}"
-    group: "{{ admin_user }}"
-    mode: "0600"
-    directory_mode: "0700"
+- name: Read the SSH keys of root
+  ansible.builtin.slurp:
+    src: /root/.ssh/authorized_keys
+  register: root_keys
+
+# Added one by one: the keys installed later by ssh_trust are kept.
+- name: Give them to the administration account
+  ansible.posix.authorized_key:
+    user: "{{ admin_user }}"
+    key: "{{ root_keys.content | b64decode }}"
