@@ -225,6 +225,8 @@ After restarting a VM with `vagrant reload`, run `vscode_setup.sh` again on the 
 
 ## 5. Using the NAS
 
+**Without the NAS** — To use `DevC` on its own, run `ENVDEV_NAS=off vagrant up DevC` (PowerShell: `$env:ENVDEV_NAS="off"` before `vagrant up DevC`). `~/Devel` is then a directory on the local disk and `/mnt/nas` is not mounted. The VM remembers this choice; `ENVDEV_NAS=on` restores the shares at a provisioning run. On an existing VM: `vagrant rsync DevC`, then `ENVDEV_NAS=off vagrant provision DevC`. Files already stored on the NAS stay there and are not copied to the VM.
+
 Start `SrvNas` before opening a shared directory. Each VM mounts the share automatically the first time you access it.
 
 | Share | Directory in the VM | Authorised machines |

@@ -69,10 +69,73 @@
     groups: sudo
     append: true
 
+# The NAS shares are optional, so that a VM such as DevC can run on its own.
+- name: Read the previous NAS choice
+  ansible.builtin.stat:
+    path: /etc/envdev-no-nas
+  register: no_nas_marker
+
+- name: Decide whether to use the NAS
+  ansible.builtin.set_fact:
+    nas_enabled: >-
+      {{ nas_mode | default('') == 'on'
+         or (nas_mode | default('') != 'off' and not no_nas_marker.stat.exists) }}
+
+- name: Remember that this VM does not use the NAS
+  ansible.builtin.copy:
+    dest: /etc/envdev-no-nas
+    mode: "0644"
+    content: "Set by ENVDEV_NAS=off.\n"
+  when: nas_mode | default('') == 'off'
+
+- name: Forget that this VM did not use the NAS
+  ansible.builtin.file:
+    path: /etc/envdev-no-nas
+    state: absent
+  when: nas_mode | default('') == 'on'
+
+# Without the NAS, ~/Devel is a directory on the local disk. The automounts are
+# stopped first, so that nothing tries to reach the NAS afterwards.
+- name: Work without the NAS shares
+  when: target_role != 'nas' and not nas_enabled | bool
+  block:
+    - name: Stop the NAS automounts
+      ansible.builtin.shell:
+        cmd: |
+          set -eu
+          for unit in mnt-nas.automount mnt-nas.mount home-vagrant-Devel.automount home-vagrant-Devel.mount; do
+            if systemctl is-active --quiet "$unit"; then
+              systemctl stop "$unit"
+              echo CHANGED
+            fi
+          done
+      register: nas_stop
+      changed_when: "'CHANGED' in nas_stop.stdout"
+
+    - name: Remove the NAS shares from /etc/fstab
+      ansible.builtin.lineinfile:
+        path: /etc/fstab
+        regexp: "\\s(/mnt/nas|/home/vagrant/Devel)\\snfs4\\s"
+        state: absent
+      register: nas_fstab
+
+    - name: Reload systemd
+      ansible.builtin.systemd_service:
+        daemon_reload: true
+      when: nas_fstab.changed
+
+    - name: Create the local working directory
+      ansible.builtin.file:
+        path: /home/vagrant/Devel
+        state: directory
+        owner: vagrant
+        group: vagrant
+      when: target_role in ['devc', 'test']
+
 # Mount shares on first access so that the VMs can boot even when SrvNas is down.
 # All clients mount "data". DevC and SrvTest also mount their own working directories.
 - name: Mount the NAS shares on demand
-  when: target_role != 'nas'
+  when: target_role != 'nas' and nas_enabled | bool
   vars:
     workspaces: { devc: dev, test: test }
     nas_mounts: >-

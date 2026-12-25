@@ -83,6 +83,8 @@ Escriba `exit` para volver al terminal del anfitrión antes de ejecutar otro com
 
 ## Almacenamiento en el NAS
 
+**Sin el NAS** — Para usar `DevC` sola, ejecute `ENVDEV_NAS=off vagrant up DevC` (PowerShell: `$env:ENVDEV_NAS="off"` antes de `vagrant up DevC`). `~/Devel` es entonces una carpeta del disco local y `/mnt/nas` no se monta. La VM recuerda esta elección; `ENVDEV_NAS=on` restablece el montaje en un aprovisionamiento. En una VM existente: `vagrant rsync DevC` y después `ENVDEV_NAS=off vagrant provision DevC`. Los archivos ya guardados en el NAS permanecen allí y no se copian a la VM.
+
 | VM | Directorio local | Recurso compartido |
 |---|---|---|
 | DevC | `/home/vagrant/Devel` | `dev` |

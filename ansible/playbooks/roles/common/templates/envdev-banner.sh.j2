@@ -34,9 +34,11 @@ envdev_banner() {
       usage='{{ envdev_vm_usages[target_role].fr }}'
       work='travail'; common='partage commun'; copy='copie du dépôt'; home='page d’accueil' ;;
   esac
-{% if target_role in ['devc', 'test'] %}
+{% if target_role in ['devc', 'test'] and nas_enabled | bool %}
   folders="~/Devel ($work), /mnt/nas ($common)"
-{% elif target_role == 'nas' %}
+{% elif target_role in ['devc', 'test'] %}
+  folders="~/Devel ($work)"
+{% elif target_role == 'nas' or not nas_enabled | bool %}
   folders="/vagrant ($copy)"
 {% else %}
   folders="/mnt/nas ($common)"
