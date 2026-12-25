@@ -1,0 +1,7 @@
+# Copy to terraform.tfvars (ignored by git) and adapt.
+endpoint                = "https://192.168.1.10:8006/"
+api_token               = "terraform@pve!cloudlocal=00000000-0000-0000-0000-000000000000"
+node_name               = "pve"
+router_external_address = "192.168.1.50/24"
+external_gateway        = "192.168.1.1"
+ssh_public_key          = "ssh-ed25519 AAAA... you@workstation"

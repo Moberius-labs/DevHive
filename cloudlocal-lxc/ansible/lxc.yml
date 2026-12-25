@@ -1,0 +1,4 @@
+---
+# Settings of the LXC variant, loaded after the shared ones.
+# An unprivileged container cannot mount NFS: ~/Devel stays on the local disk.
+use_nas: false

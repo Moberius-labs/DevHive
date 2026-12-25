@@ -1,0 +1,67 @@
+---
+# Roadmap step 9: Redmine, with its database on the PostgreSQL VM.
+- name: Write the service environment
+  ansible.builtin.copy:
+    dest: /etc/cloudlocal-redmine.env
+    mode: "0600"
+    content: |
+      REDMINE_DB_POSTGRES={{ database_address }}
+      REDMINE_DB_DATABASE=redmine
+      REDMINE_DB_USERNAME=redmine
+      REDMINE_DB_PASSWORD={{ vault_db_redmine_password }}
+      SECRET_KEY_BASE={{ vault_redmine_secret_key }}
+  register: redmine_env
+  no_log: true
+
+- name: Declare the Redmine service
+  ansible.builtin.copy:
+    dest: /etc/containers/systemd/redmine.container
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=cloudlocal Redmine
+
+      [Container]
+      ContainerName=redmine
+      Image={{ images.redmine }}
+      PublishPort=3000:3000
+      EnvironmentFile=/etc/cloudlocal-redmine.env
+      Volume=redmine_files:/usr/src/redmine/files
+
+      [Service]
+      Restart=always
+      TimeoutStartSec=600
+
+      [Install]
+      WantedBy=multi-user.target
+  register: redmine_unit
+
+- name: Run Redmine
+  ansible.builtin.systemd_service:
+    name: redmine
+    daemon_reload: true
+    state: "{{ 'restarted' if redmine_unit.changed or redmine_env.changed else 'started' }}"
+
+- name: Wait for Redmine
+  ansible.builtin.uri:
+    url: http://127.0.0.1:3000/login
+  register: redmine_up
+  until: redmine_up.status == 200
+  retries: 60
+  delay: 10
+
+# The default account admin/admin is changed once.
+- name: Replace the default administrator password
+  ansible.builtin.shell:
+    cmd: |
+      set -eu
+      podman exec -e NEW_PASSWORD redmine bin/rails runner '
+        u = User.find_by_login("admin")
+        u.password = u.password_confirmation = ENV.fetch("NEW_PASSWORD")
+        u.must_change_passwd = false
+        u.save!'
+      touch /var/lib/cloudlocal-redmine-password
+    creates: /var/lib/cloudlocal-redmine-password
+  environment:
+    NEW_PASSWORD: "{{ vault_redmine_admin_password }}"
+  no_log: true

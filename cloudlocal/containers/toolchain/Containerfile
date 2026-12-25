@@ -1,0 +1,13 @@
+# Reproducible build environment for the native and cross targets.
+# Build:  podman build -t ci.cloudlocal.lan:5000/toolchain:1 containers/toolchain
+# Use:    podman run --rm -v "$PWD:/src:Z" ci.cloudlocal.lan:5000/toolchain:1 ./build.sh aarch64
+FROM docker.io/library/debian:13-slim
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential cmake ninja-build catch2 \
+    gcc-aarch64-linux-gnu g++-aarch64-linux-gnu libc6-dev-arm64-cross \
+    gcc-arm-linux-gnueabihf g++-arm-linux-gnueabihf libc6-dev-armhf-cross \
+    qemu-user \
+    && rm -rf /var/lib/apt/lists/*
+# Toolchain files, at the same place as on the development VM.
+COPY cmake/ /usr/local/share/cloudlocal/
+WORKDIR /src

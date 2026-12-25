@@ -1,0 +1,106 @@
+---
+# Roadmap step 9: status page of the servers, regenerated every minute.
+- name: Install nginx
+  ansible.builtin.apt:
+    name: "{{ apt_packages.web }}"
+    state: present
+
+- name: Create the portal directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner }}"
+    mode: "0755"
+  loop:
+    - { path: /usr/local/lib/cloudlocal, owner: root }
+    - { path: /var/www/cloudlocal, owner: www-data }
+
+- name: Install the page generator
+  ansible.builtin.copy:
+    src: portal.py
+    dest: /usr/local/lib/cloudlocal/portal.py
+    mode: "0755"
+
+# The list of servers comes from vm_types.yml.
+- name: Describe the servers and their services
+  ansible.builtin.copy:
+    dest: /etc/cloudlocal-portal.json
+    mode: "0644"
+    content: "{{ {'hosts': hosts_list, 'services': services, 'forwards': []} | to_nice_json }}\n"
+  vars:
+    hosts_list: >-
+      [{% for name, vm in vm_types.items() %}
+      {"hostname": "{{ name }}", "ip": "{{ internal_prefix }}.{{ vm.host }}"},
+      {% endfor %}]
+    services:
+      database: [{ name: PostgreSQL, port: 5432 }]
+      ci: [{ name: Jenkins, port: 8080, web: true }, { name: Registry, port: 5000 }]
+      git: [{ name: GitLab, port: 80, web: true }]
+      quality: [{ name: SonarQube, port: 9000, web: true }]
+      monitoring: [{ name: Grafana, port: 3000, web: true }, { name: Prometheus, port: 9090, web: true }]
+      project: [{ name: Redmine, port: 3000, web: true }]
+      storage: [{ name: OpenMediaVault, port: 80, web: true }, { name: NFS, port: 2049 }]
+      logs: [{ name: Syslog, port: 514 }]
+      router: [{ name: DNS, port: 53 }]
+      portal: [{ name: Portal, port: 80, web: true }]
+
+- name: Install the generation service and its timer
+  ansible.builtin.copy:
+    dest: "/etc/systemd/system/cloudlocal-portal.{{ item.type }}"
+    mode: "0644"
+    content: "{{ item.content }}"
+  loop:
+    - type: service
+      content: |
+        [Unit]
+        Description=cloudlocal status page
+        [Service]
+        Type=oneshot
+        User=www-data
+        ExecStart=/usr/bin/python3 /usr/local/lib/cloudlocal/portal.py /etc/cloudlocal-portal.json /var/www/cloudlocal
+    - type: timer
+      content: |
+        [Unit]
+        Description=Refresh the cloudlocal status page
+        [Timer]
+        OnBootSec=15s
+        OnUnitActiveSec=60s
+        [Install]
+        WantedBy=timers.target
+
+- name: Generate the page and start the timer
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    daemon_reload: true
+    state: started
+    enabled: "{{ item.endswith('.timer') | ternary(true, omit) }}"
+  loop: [cloudlocal-portal.service, cloudlocal-portal.timer]
+
+- name: Configure the website
+  ansible.builtin.copy:
+    dest: /etc/nginx/sites-available/cloudlocal
+    mode: "0644"
+    content: |
+      server {
+          listen 80 default_server;
+          server_tokens off;
+          root /var/www/cloudlocal;
+          index fr.html;
+      }
+  register: site
+
+- name: Enable the website and disable the default one
+  ansible.builtin.file:
+    src: "{{ item.src | default(omit) }}"
+    dest: "{{ item.dest }}"
+    state: "{{ item.state }}"
+  loop:
+    - { src: /etc/nginx/sites-available/cloudlocal, dest: /etc/nginx/sites-enabled/cloudlocal, state: link }
+    - { dest: /etc/nginx/sites-enabled/default, state: absent }
+  register: links
+
+- name: Run nginx
+  ansible.builtin.systemd_service:
+    name: nginx
+    enabled: true
+    state: "{{ 'restarted' if site.changed or links.changed else 'started' }}"

@@ -1,0 +1,8 @@
+---
+# Which guests are virtual machines. Every type of
+# ../cloudlocal/ansible/group_vars/all/vm_types.yml that is not listed here
+# becomes an LXC container.
+placement:
+  router: vm   # Router and time server.
+  storage: vm  # OpenMediaVault needs its own kernel and disk.
+  lab: vm      # k3s needs its own kernel.

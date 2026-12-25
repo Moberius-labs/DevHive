@@ -1,0 +1,13 @@
+# Roadmap step 10: run the image of the private registry in the laboratory.
+# Usage on the lab VM: sudo k3s kubectl apply -f job.yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: hello
+spec:
+  template:
+    spec:
+      containers:
+        - name: hello
+          image: ci.cloudlocal.lan:5000/hello:1
+      restartPolicy: Never

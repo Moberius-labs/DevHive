@@ -1,0 +1,30 @@
+---
+# First contact with a container, as root: install what Ansible needs and
+# create the administration account that the other roles expect.
+- name: Install Python and sudo
+  ansible.builtin.raw: command -v python3 sudo >/dev/null || (apt-get update -qq && apt-get install -y -qq python3 sudo)
+  register: bootstrap
+  changed_when: bootstrap.stdout | length > 0
+
+- name: Create the administration account
+  ansible.builtin.user:
+    name: "{{ admin_user }}"
+    shell: /bin/bash
+    create_home: true
+
+- name: Let it use sudo without a password
+  ansible.builtin.copy:
+    dest: "/etc/sudoers.d/{{ admin_user }}"
+    mode: "0440"
+    content: "{{ admin_user }} ALL=(ALL) NOPASSWD: ALL\n"
+    validate: /usr/sbin/visudo -cf %s
+
+- name: Give it the SSH keys of root
+  ansible.builtin.copy:
+    src: /root/.ssh/
+    dest: "/home/{{ admin_user }}/.ssh/"
+    remote_src: true
+    owner: "{{ admin_user }}"
+    group: "{{ admin_user }}"
+    mode: "0600"
+    directory_mode: "0700"

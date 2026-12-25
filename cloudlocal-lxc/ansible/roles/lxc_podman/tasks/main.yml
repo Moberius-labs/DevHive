@@ -1,0 +1,27 @@
+---
+# Settings Podman needs inside an unprivileged container.
+- name: Create the Podman configuration directory
+  ansible.builtin.file:
+    path: /etc/containers
+    state: directory
+    mode: "0755"
+  when: guest_type == 'ct'
+
+# The kernel keyring is not available with the "nesting" feature alone.
+- name: Disable the kernel keyring
+  ansible.builtin.copy:
+    dest: /etc/containers/containers.conf
+    mode: "0644"
+    content: |
+      [containers]
+      keyring = false
+  when: guest_type == 'ct'
+
+# A container owns 65536 user IDs, so the rootless range must fit inside.
+- name: Give the developer a range of user IDs that fits in the container
+  ansible.builtin.copy:
+    dest: "/etc/{{ item }}"
+    mode: "0644"
+    content: "{{ admin_user }}:10000:50000\n"
+  loop: [subuid, subgid]
+  when: guest_type == 'ct'

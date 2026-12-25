@@ -1,0 +1,88 @@
+---
+# Configures the whole cloud. The order follows the dependencies:
+# network, then shared services, then development, then the other services.
+# One roadmap step can be run alone, for example: ansible-playbook site.yml --tags step4
+
+- name: "Step 4: the router gives the other VMs their network"
+  hosts: role_router
+  tags: [step4]
+  roles: [router, common]
+
+- name: "Step 5: development and test VMs"
+  hosts: "role_devc:role_test"
+  tags: [step5]
+  roles: [common, podman]
+
+- name: "Step 5: development toolchain"
+  hosts: role_devc
+  tags: [step5]
+  roles: [devc]
+
+- name: "Step 5: test tools"
+  hosts: role_test
+  tags: [step5]
+  roles: [test]
+
+- name: "Step 7: NAS"
+  hosts: role_nas
+  tags: [step7]
+  roles: [common, nas]
+
+- name: "Step 7: central log server"
+  hosts: role_logs
+  tags: [step7]
+  roles: [common, logs]
+
+- name: "Step 7: image registry, on the CI VM"
+  hosts: role_jenkins
+  tags: [step7]
+  roles: [common, podman, registry]
+
+- name: "Step 7: trust the registry on the VMs that use it"
+  hosts: "role_devc:role_test"
+  tags: [step7]
+  tasks:
+    - name: Install the registry certificate
+      ansible.builtin.include_role:
+        name: podman
+        tasks_from: trust_registry
+
+- name: "Step 8: database"
+  hosts: role_postgresql
+  tags: [step8]
+  roles: [common, postgresql]
+
+- name: "Step 8: source code server"
+  hosts: role_gitlab
+  tags: [step8]
+  roles: [common, gitlab]
+
+- name: "Step 8: continuous integration"
+  hosts: role_jenkins
+  tags: [step8]
+  roles: [jenkins]
+
+- name: "Step 8: code quality"
+  hosts: role_sonarqube
+  tags: [step8]
+  roles: [common, podman, sonarqube]
+
+- name: "Step 9: monitoring"
+  hosts: role_monitoring
+  tags: [step9]
+  roles: [common, podman, monitoring]
+
+- name: "Step 9: project tracking"
+  hosts: role_project
+  tags: [step9]
+  roles: [common, podman, project]
+
+- name: "Step 9: status page"
+  hosts: role_web
+  tags: [step9]
+  roles: [common, web]
+
+- name: "Step 10: Kubernetes laboratory"
+  hosts: role_k3s
+  tags: [step10]
+  roles: [common, k3s]

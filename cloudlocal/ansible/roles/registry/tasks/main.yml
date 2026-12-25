@@ -1,0 +1,68 @@
+---
+# Roadmap step 7: private image registry over TLS, with a password.
+- name: Install the certificate and password tools
+  ansible.builtin.apt:
+    name:
+      - apache2-utils
+      - openssl
+    state: present
+
+- name: Create the registry directories
+  ansible.builtin.file:
+    path: "/etc/cloudlocal-registry/{{ item }}"
+    state: directory
+    mode: "0755"
+  loop: [certs, auth]
+
+# Self-signed certificate that names the registry, as TLS clients require.
+- name: Create the certificate
+  ansible.builtin.command:
+    cmd: >-
+      openssl req -x509 -newkey rsa:4096 -nodes -sha256 -days 825
+      -keyout /etc/cloudlocal-registry/certs/registry.key
+      -out /etc/cloudlocal-registry/certs/registry.crt
+      -subj /CN={{ registry_host.split(':')[0] }}
+      -addext subjectAltName=DNS:{{ registry_host.split(':')[0] }},DNS:ci,IP:{{ internal_address }}
+    creates: /etc/cloudlocal-registry/certs/registry.crt
+
+# The password goes through standard input, never through the command line.
+- name: Create the registry account
+  ansible.builtin.command:
+    cmd: htpasswd -iBc /etc/cloudlocal-registry/auth/htpasswd {{ admin_user }}
+    stdin: "{{ vault_registry_password }}"
+    creates: /etc/cloudlocal-registry/auth/htpasswd
+  no_log: true
+
+- name: Declare the registry service
+  ansible.builtin.copy:
+    dest: /etc/containers/systemd/registry.container
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=cloudlocal image registry
+
+      [Container]
+      Image={{ images.registry }}
+      PublishPort=5000:5000
+      Volume=registry_data:/var/lib/registry
+      Volume=/etc/cloudlocal-registry/certs:/certs:ro
+      Volume=/etc/cloudlocal-registry/auth:/auth:ro
+      Environment=REGISTRY_AUTH=htpasswd
+      Environment=REGISTRY_AUTH_HTPASSWD_PATH=/auth/htpasswd
+      Environment=REGISTRY_AUTH_HTPASSWD_REALM=cloudlocal
+      Environment=REGISTRY_HTTP_TLS_CERTIFICATE=/certs/registry.crt
+      Environment=REGISTRY_HTTP_TLS_KEY=/certs/registry.key
+
+      [Service]
+      Restart=always
+      TimeoutStartSec=600
+
+      [Install]
+      WantedBy=multi-user.target
+  register: registry_unit
+
+- name: Run the registry
+  ansible.builtin.systemd_service:
+    name: registry
+    daemon_reload: true
+    state: "{{ 'restarted' if registry_unit.changed else 'started' }}"

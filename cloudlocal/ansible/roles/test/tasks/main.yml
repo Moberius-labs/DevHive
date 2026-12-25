@@ -1,0 +1,25 @@
+---
+# Test VM, also used by Jenkins as the agent that builds and runs the tests.
+- name: Install the test packages
+  ansible.builtin.apt:
+    name: "{{ apt_packages.test }}"
+    state: present
+
+- name: Create the Python virtual environment
+  ansible.builtin.command:
+    cmd: "python3 -m venv /home/{{ admin_user }}/.venv/envdev"
+    creates: "/home/{{ admin_user }}/.venv/envdev/bin/python"
+  become_user: "{{ admin_user }}"
+
+- name: Install the Python test packages
+  ansible.builtin.pip:
+    name: "{{ pip_packages.test }}"
+    virtualenv: "/home/{{ admin_user }}/.venv/envdev"
+  become_user: "{{ admin_user }}"
+
+- name: Install the CMake toolchain files
+  ansible.builtin.copy:
+    src: "{{ role_path }}/../../../containers/toolchain/cmake/"
+    dest: /usr/local/share/cloudlocal/
+    mode: "0644"
+    directory_mode: "0755"

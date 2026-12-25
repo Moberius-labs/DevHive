@@ -1,0 +1,103 @@
+---
+# Roadmap step 7: OpenMediaVault with the NFS shares dev, test and data.
+# Not tried yet: OpenMediaVault takes over the network and SSH configuration
+# written by cloud-init. Keep a console open during the first run.
+
+# OpenMediaVault only lets members of "_ssh" log in with SSH.
+- name: Ensure the SSH group exists
+  ansible.builtin.group:
+    name: _ssh
+    system: true
+
+- name: Keep SSH access for the administration account
+  ansible.builtin.user:
+    name: "{{ admin_user }}"
+    groups: _ssh
+    append: true
+
+- name: Install the prerequisites
+  ansible.builtin.apt:
+    name:
+      - gnupg
+      - psmisc
+    state: present
+
+- name: Download the OpenMediaVault repository key
+  ansible.builtin.get_url:
+    url: https://packages.openmediavault.org/public/archive.key
+    dest: /usr/share/keyrings/openmediavault.asc
+    mode: "0644"
+
+- name: Declare the OpenMediaVault repository
+  ansible.builtin.copy:
+    dest: /etc/apt/sources.list.d/openmediavault.list
+    mode: "0644"
+    content: "deb [signed-by=/usr/share/keyrings/openmediavault.asc] https://packages.openmediavault.org/public synchrony main\n"
+
+- name: Install OpenMediaVault
+  ansible.builtin.apt:
+    name: openmediavault
+    state: present
+    update_cache: true
+    install_recommends: false
+    dpkg_options: "force-confdef,force-confold"
+  environment:
+    LANG: C.UTF-8
+
+- name: Import the current system settings
+  ansible.builtin.shell:
+    cmd: omv-confdb populate && touch /var/lib/cloudlocal-omv-populated
+    creates: /var/lib/cloudlocal-omv-populated
+
+# The default password of the web interface is replaced at the first run.
+- name: Set the web interface password
+  ansible.builtin.shell:
+    cmd: |
+      printf 'admin:%s\n' "$OMV_PASSWORD" | chpasswd
+      touch /var/lib/cloudlocal-omv-password
+    creates: /var/lib/cloudlocal-omv-password
+  environment:
+    OMV_PASSWORD: "{{ vault_omv_admin_password }}"
+  no_log: true
+
+# Only the disk added by Terraform is used, and only if it is blank.
+- name: Prepare the data disk
+  ansible.builtin.shell:
+    cmd: |
+      set -eu
+      dev=$(blkid -L omvdata || true)
+      if [ -z "$dev" ]; then
+        dev=$(readlink -f {{ nas_data_disk | quote }})
+        [ "$(lsblk -dno TYPE "$dev")" = disk ] || { echo "Not a disk: $dev" >&2; exit 1; }
+        children=$(lsblk -no NAME "$dev")
+        signatures=$(wipefs --no-act "$dev")
+        [ "$(printf '%s\n' "$children" | wc -l)" -eq 1 ] && [ -z "$signatures" ] ||
+          { echo "$dev is not blank. It will not be formatted." >&2; exit 1; }
+        mkfs.ext4 -q -L omvdata "$dev"
+        echo FORMATTED
+      fi
+      blkid -s UUID -o value "$dev"
+  vars:
+    nas_data_disk: /dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_drive-scsi1
+  register: data_disk
+  changed_when: "'FORMATTED' in data_disk.stdout"
+
+# The data share is limited to the VMs that use it.
+- name: Create the shared folders and the NFS exports
+  ansible.builtin.script:
+    cmd: omv_shares.py {{ data_disk.stdout_lines | last }} {{ shares | to_json | quote }}
+    executable: python3
+  vars:
+    shares:
+      data: "{{ groups['all'] | difference(groups['role_nas'] + groups['role_router']) | map('extract', hostvars, 'internal_address') | list }}"
+      dev: "{{ groups['role_devc'] | map('extract', hostvars, 'internal_address') | list }}"
+      test: "{{ groups['role_test'] | map('extract', hostvars, 'internal_address') | list }}"
+  register: omv_shares
+  changed_when: "'CHANGED' in omv_shares.stdout"
+
+- name: Synchronise the clock with the router
+  ansible.builtin.script:
+    cmd: omv_ntp.py {{ router_address }}
+    executable: python3
+  register: omv_ntp
+  changed_when: "'CHANGED' in omv_ntp.stdout"
