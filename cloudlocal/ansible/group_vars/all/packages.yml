@@ -1,0 +1,141 @@
+---
+# Packages taken from the DevHive roles; Docker is replaced by Podman.
+# The "common" list applies to every VM.
+apt_packages:
+  common:
+  - ca-certificates
+  - curl
+  - git
+  - vim
+  - tree
+  - net-tools
+  - telnet
+  - python3-pip
+  - sshpass
+  - nfs-common
+  - sudo
+  - cloud-guest-utils
+  - rsyslog
+  - chrony
+  devc:
+  - build-essential
+  - clang
+  - cmake
+  - ninja-build
+  - pkg-config
+  - dkms
+  - default-jdk
+  - python3-venv
+  - python3-dev
+  - catch2
+  - libcriterion-dev
+  - libcppunit-dev
+  - cppcheck
+  - valgrind
+  - gdb
+  - lcov
+  - doxygen
+  - graphviz
+  - libsdl2-dev
+  - libopencv-dev
+  - nodejs
+  - npm
+  - htop
+  - tmux
+  - clang-format
+  - clang-tidy
+  - clangd
+  - gdbserver
+  - strace
+  - ltrace
+  - lldb
+  - ccache
+  - bear
+  - gcovr
+  - linux-perf
+  - heaptrack
+  - shellcheck
+  - ansible-lint
+  - yamllint
+  - pre-commit
+  - wget
+  - unzip
+  - jq
+  - ripgrep
+  - rsync
+  - tcpdump
+  - podman
+  test:
+  - build-essential
+  - cmake
+  - ninja-build
+  - pkg-config
+  - catch2
+  - libcriterion-dev
+  - libcppunit-dev
+  - cppcheck
+  - valgrind
+  - gdb
+  - lcov
+  - gcovr
+  - python3-venv
+  - podman
+  postgresql:
+  - postgresql
+  - postgresql-client
+  - acl
+  jenkins:
+  - ca-certificates
+  - curl
+  - fontconfig
+  - gnupg
+  - openjdk-21-jre
+  gitlab:
+  - ca-certificates
+  - curl
+  - openssh-server
+  - perl
+  - tzdata
+  sonarqube:
+  - podman
+  monitoring:
+  - podman
+  project:
+  - podman
+  nas:
+  - systemd-resolved
+  - psmisc
+  - gnupg
+  logs:
+  - rsyslog
+  - logrotate
+  web:
+  - nginx
+  router:
+  - dnsmasq
+  - chrony
+  - nftables
+
+# Python packages installed in ~/.venv/envdev.
+pip_packages:
+  devc:
+  - paramiko
+  - PyYAML
+  - Jinja2
+  - Django
+  - robotframework
+  - numpy
+  - pytest
+  - ruff
+  test:
+  - pytest
+  - robotframework
+
+# Packages that need a third-party repository.
+third_party_packages:
+  jenkins:
+  - jenkins
+  gitlab:
+  - gitlab-ce
+  nas:
+  - openmediavault

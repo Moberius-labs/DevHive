@@ -1,0 +1,9 @@
+# Terraform state and variables may contain passwords in clear text.
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+*.tfplan
+crash.log
