@@ -1,4 +1,5 @@
 ---
+# PostgreSQL server with the project accounts and databases.
 - name: Install PostgreSQL
   ansible.builtin.apt:
     name:

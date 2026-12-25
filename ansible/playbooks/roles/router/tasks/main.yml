@@ -1,4 +1,5 @@
 ---
+# Router of the private network: DHCP, DNS, NTP, NAT and port forwarding.
 # NTP (chrony), DHCP and DNS (dnsmasq), routing and NAT (nftables) for the private network.
 # Restrict DHCP and DNS to the private interface.
 - name: Identify the private and outbound interfaces

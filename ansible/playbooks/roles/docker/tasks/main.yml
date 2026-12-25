@@ -1,4 +1,5 @@
 ---
+# Docker Engine and Compose from the official repository, shared by several roles.
 - name: Install Docker prerequisites
   ansible.builtin.apt:
     name:

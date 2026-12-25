@@ -1,3 +1,5 @@
+# Draft: experiments with Ruby iteration, not used by the project.
+# It does not run to the end: "values" is never defined.
 [1, 2, 3].each { |n| puts "The current number is #{n}" }
 
 

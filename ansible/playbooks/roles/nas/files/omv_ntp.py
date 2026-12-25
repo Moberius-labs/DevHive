@@ -8,6 +8,7 @@ import subprocess
 import sys
 
 
+# Call the OpenMediaVault API and return the decoded answer; stop on any error.
 def rpc(service, method, params=None):
     cmd = ["omv-rpc", service, method]
     if params is not None:
@@ -19,6 +20,7 @@ def rpc(service, method, params=None):
 
 
 def main(server):
+    # Change the settings only when the server is not already the first one.
     current = rpc("System", "getTimeSettings")
     servers = current["ntptimeservers"].replace(",", " ").replace(";", " ").split()
     changed = not current["ntpenable"] or servers[:1] != [server]

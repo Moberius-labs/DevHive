@@ -1,4 +1,5 @@
 ---
+# SonarQube and its database, run with Docker Compose.
 - name: Install Docker
   ansible.builtin.include_role:
     name: docker

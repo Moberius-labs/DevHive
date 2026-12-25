@@ -14,6 +14,7 @@ import os
 import socket
 import sys
 
+# Texts of the page, by language.
 TEXTS = {
     "fr": {
         "language": "Français",
@@ -73,6 +74,7 @@ TEXTS = {
     },
 }
 
+# Page template; doubled braces are literal braces in the style sheet.
 PAGE = """<!DOCTYPE html>
 <html lang="{lang}">
 <head>
@@ -113,6 +115,7 @@ nav a, nav strong {{ margin-left: .6rem; }}
 """
 
 
+# A service counts as up when its TCP port accepts a connection.
 def is_open(address):
     try:
         with socket.create_connection(address, timeout=2):
@@ -121,6 +124,7 @@ def is_open(address):
         return False
 
 
+# Small HTML helpers for the state label and the links.
 def status(up, text):
     state = "up" if up else "down"
     return f'<span class="{state}">{text[state]}</span>'
@@ -140,6 +144,7 @@ def language_selector(current):
     )
 
 
+# One entry of the service list of a server.
 def service_item(ip, service, forwards, vm, up, lang):
     text = TEXTS[lang]
     name = service["name"]
@@ -165,6 +170,7 @@ def check(config, checker=is_open):
         return dict(zip(addresses, pool.map(checker, addresses)))
 
 
+# Build the complete page for one language from the results of check().
 def render(config, reachable, lang, now):
     text = TEXTS[lang]
     hosts = config["hosts"]
@@ -198,6 +204,7 @@ def render(config, reachable, lang, now):
     )
 
 
+# Entry point: read the configuration, check once, write every language.
 def main(config_path, output_directory):
     with open(config_path, encoding="utf-8") as handle:
         config = json.load(handle)

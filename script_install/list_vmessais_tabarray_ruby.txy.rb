@@ -1,3 +1,5 @@
+# Draft: an old list of VM definitions, not used by the project.
+# It is a fragment, not a complete Ruby program. The real list is in the vagrantfile.
 {
     :hostname => "Jenkins",
     :ip => "192.168.47.9",

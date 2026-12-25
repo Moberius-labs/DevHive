@@ -1,4 +1,5 @@
 ---
+# OpenMediaVault NAS with its data disk and NFS shares.
 # Prepare SSH and DNS before OpenMediaVault 8 takes over their configuration on Debian 13.
 
 # OpenMediaVault restricts SSH access to members of the "root" and "_ssh" groups.
