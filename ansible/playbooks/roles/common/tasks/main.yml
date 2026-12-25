@@ -1,4 +1,6 @@
 ---
+# Base configuration applied to every VM: packages, disk, swap, NAS shares,
+# log forwarding, time synchronisation and login banner.
 - name: Update the APT cache
   ansible.builtin.apt:
     update_cache: true

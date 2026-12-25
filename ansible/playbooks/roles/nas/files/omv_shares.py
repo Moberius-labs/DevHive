@@ -14,6 +14,7 @@ NEW = "fa4b1c66-ef79-11e5-87a0-0002b3a176b4"
 OPTIONS = "rw,sync,no_subtree_check,all_squash,anonuid=1000,anongid=100"
 
 
+# Call the OpenMediaVault API and return the decoded answer; stop on any error.
 def rpc(service, method, params=None):
     cmd = ["omv-rpc", service, method]
     if params is not None:
@@ -40,6 +41,7 @@ def main(uuid, wanted):
         changed = True
     apply()  # Mount the volume before creating folders on it.
 
+    # Create the missing shared folders only, so the script can be run again.
     folders = {f["name"]: f for f in rpc("ShareMgmt", "enumerateSharedFolders")}
     for name in wanted:
         if name not in folders:
@@ -49,6 +51,7 @@ def main(uuid, wanted):
             })
             changed = True
 
+    # Existing NFS exports, identified by folder and client address.
     exports = {
         (s["sharedfolderref"], s["client"])
         for s in rpc("NFS", "getShareList", {"start": 0, "limit": None})["data"]
@@ -64,6 +67,7 @@ def main(uuid, wanted):
                 })
                 changed = True
 
+    # Enable the NFS service, then apply every pending change.
     if not rpc("NFS", "getSettings")["enable"]:
         rpc("NFS", "setSettings", {"enable": True, "versions": ["3", "4", "4.1", "4.2"]})
         changed = True

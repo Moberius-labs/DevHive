@@ -1,4 +1,5 @@
 ---
+# GitLab CE with settings that reduce its memory use.
 - name: Install GitLab prerequisites
   ansible.builtin.apt:
     name:

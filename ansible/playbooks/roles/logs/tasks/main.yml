@@ -1,4 +1,5 @@
 ---
+# Central log server: receives syslog over TCP and rotates the files.
 # The central server receives syslog messages on TCP port 514 and stores them by host.
 - name: Install rsyslog and logrotate
   ansible.builtin.apt:

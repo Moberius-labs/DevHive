@@ -1,4 +1,5 @@
 ---
+# Jenkins on Java 21.
 - name: Install Jenkins prerequisites
   ansible.builtin.apt:
     name:
