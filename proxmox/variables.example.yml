@@ -1,0 +1,58 @@
+# Copy to variables.yml outside Git and adapt to the target environment.
+# Never commit API tokens, passwords or private keys.
+proxmox:
+  api_url: "https://pve.example.lan:8006/api2/json"
+  node: "pve01"
+  template_vmid: 9000
+  storage: "local-zfs"
+  bridge_management: "vmbr0"
+  bridge_services: "vmbr1"
+  bridge_storage: "vmbr2"
+  verify_ssl: true
+
+network:
+  domain: "devhive.lan"
+  services_cidr: "10.47.0.0/24"
+  management_cidr: "10.47.10.0/24"
+  storage_cidr: "10.47.20.0/24"
+  gateway: "10.47.0.1"
+
+defaults:
+  os_type: "cloud-init"
+  cores: 2
+  memory_mb: 4096
+  disk_gb: 40
+  qemu_agent: true
+  on_boot: false
+
+vms:
+  - name: "devc"
+    role: "developer"
+    vmid: 201
+    cores: 6
+    memory_mb: 8192
+    disk_gb: 100
+  - name: "ci"
+    role: "ci"
+    vmid: 202
+    cores: 8
+    memory_mb: 16384
+    disk_gb: 200
+  - name: "db"
+    role: "postgresql"
+    vmid: 203
+    cores: 4
+    memory_mb: 8192
+    disk_gb: 150
+  - name: "test"
+    role: "test"
+    vmid: 204
+    cores: 4
+    memory_mb: 8192
+    disk_gb: 100
+  - name: "ops"
+    role: "observability"
+    vmid: 205
+    cores: 4
+    memory_mb: 8192
+    disk_gb: 120
