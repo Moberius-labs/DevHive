@@ -169,7 +169,7 @@ Vagrant uses Ansible to configure the VMs. The installation scripts in [../scrip
 | [tools_python_install_devC.sh](https://github.com/Moberius-labs/DevHive/blob/main/script_install/tools_python_install_devC.sh) | creates the Python virtual environment `~/.venv/envdev` |
 | [tools_test_install_devC.sh](https://github.com/Moberius-labs/DevHive/blob/main/script_install/tools_test_install_devC.sh) | installs the test and analysis tools, `pytest` and Robot Framework, then Docker |
 | [install_docker.sh](https://github.com/Moberius-labs/DevHive/blob/main/script_install/install_docker.sh) | installs Docker Engine and Docker Compose |
-| [install_srvnas.sh](https://github.com/Moberius-labs/DevHive/blob/main/script_install/install_srvnas.sh) | installs the OpenMediaVault NAS (Debian 13) with the `nas` role |
+| [install_srvnas.sh](https://github.com/Moberius-labs/DevHive/blob/main/script_install/install_srvnas.sh) | installs the OpenMediaVault NAS (Debian 13) with the `nas` role; name the blank data disk with `DATA_DISK=/dev/sdX` |
 | [mount_nas.sh](https://github.com/Moberius-labs/DevHive/blob/main/script_install/mount_nas.sh) | mounts the NAS shares (`sudo ./mount_nas.sh dev` or `test`) |
 | [inventory_vms.sh](https://github.com/Moberius-labs/DevHive/blob/main/script_install/inventory_vms.sh) | lists the VMs and configures them to send their logs to `SrvLog` (from the host) |
 | [route_via_router.sh](https://github.com/Moberius-labs/DevHive/blob/main/script_install/route_via_router.sh) | configures the VMs to reach the Internet through `SrvRouter` (from the host) |
