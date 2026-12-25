@@ -28,6 +28,16 @@ Les mots de passe sont générés au premier lancement, chiffrés dans `ansible/
 
 Les services web sont accessibles par l'adresse externe du routeur, sur les ports de `web_forwards` dans [main.yml](ansible/group_vars/all/main.yml).
 
+## Héberger vos applications
+
+Le serveur `apps` (`192.168.47.16`) est joignable depuis votre réseau à `http://<routeur>:8001`.
+
+- **Pages statiques** : copiez-les dans `/srv/apps/static/<site>/` sur `apps` ; elles sont servies sous `/<site>/`.
+- **Applications** : publiez une image dans le registre, ajoutez-la à la liste `applications` de [main.yml](ansible/group_vars/all/main.yml), puis lancez `scripts/deploy.sh step9`. Elle est servie sous `/<nom>/`. L'[exemple](examples/hello-web/Containerfile) montre les commandes.
+- **Base de données** : base `apps`, compte `apps`, sur `database.cloudlocal.lan` ; le mot de passe est `vault_db_apps_password`. Passez-le à l'application par son champ `env`.
+
+L'application doit fonctionner sous un préfixe d'adresse (`/<nom>/`) : nginx transmet ce préfixe dans l'en-tête `X-Forwarded-Prefix`. Le site est en HTTP, sans TLS.
+
 ## À faire à la main
 
 - Installer Proxmox VE, et Proxmox Backup Server sur la seconde machine.
@@ -47,7 +57,7 @@ Les services web sont accessibles par l'adresse externe du routeur, sur les port
 
 | Élément | Vérification |
 |---|---|
-| Terraform | `validate`, et `plan` donnant 13 VM |
+| Terraform | `validate`, et `plan` donnant 14 VM |
 | Ansible | syntaxe du playbook |
 | Paquets Debian | installation simulée sur Debian 13, rôle par rôle |
 | Unités Quadlet | générées sans erreur par Podman |

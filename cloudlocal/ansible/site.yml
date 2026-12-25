@@ -82,6 +82,11 @@
   tags: [step9]
   roles: [common, web]
 
+- name: "Step 9: server of your applications"
+  hosts: role_apps
+  tags: [step9]
+  roles: [common, podman, apps]
+
 - name: "Step 10: Kubernetes laboratory"
   hosts: role_k3s
   tags: [step10]

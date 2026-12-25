@@ -1,0 +1,100 @@
+---
+# Server of your applications: nginx serves static files and forwards /<name>/
+# to each application, a Podman container declared in "applications".
+# An application removed from the list is no longer published, but its service
+# must be stopped by hand.
+- name: Check the application names and fields
+  ansible.builtin.assert:
+    that:
+      - item.name is match('^[a-z0-9-]+$')
+      - item.image is defined
+      - item.port is defined
+    quiet: true
+  loop: "{{ applications }}"
+
+- name: Install nginx
+  ansible.builtin.apt:
+    name: "{{ apt_packages.apps }}"
+    state: present
+
+# Static sites are copied here by the developer account.
+- name: Create the static files directory
+  ansible.builtin.file:
+    path: /srv/apps/static
+    state: directory
+    owner: "{{ admin_user }}"
+    group: "{{ admin_user }}"
+    mode: "0755"
+
+- name: Trust the private registry
+  ansible.builtin.include_role:
+    name: podman
+    tasks_from: trust_registry
+
+# The login is kept in a file read by the application services after a reboot.
+- name: Log in to the private registry
+  ansible.builtin.command:
+    cmd: >-
+      podman login --authfile /etc/containers/registry-auth.json
+      --username {{ admin_user }} --password-stdin {{ registry_host }}
+    stdin: "{{ vault_registry_password }}"
+    creates: /etc/containers/registry-auth.json
+  no_log: true
+
+# Settings may contain passwords, so each file is readable by root only.
+- name: Write the settings of each application
+  ansible.builtin.copy:
+    dest: "/etc/cloudlocal-app-{{ item.name }}.env"
+    mode: "0600"
+    content: |
+      {% for key, value in (item.env | default({})).items() %}
+      {{ key }}={{ value }}
+      {% endfor %}
+  loop: "{{ applications }}"
+  register: apps_env
+  no_log: true
+
+- name: Declare one service per application
+  ansible.builtin.template:
+    src: app.container.j2
+    dest: "/etc/containers/systemd/app-{{ item.name }}.container"
+    mode: "0644"
+  loop: "{{ applications }}"
+  loop_control:
+    index_var: app_index
+  register: apps_units
+
+- name: Run the applications
+  ansible.builtin.systemd_service:
+    name: "app-{{ item.name }}"
+    daemon_reload: true
+    state: "{{ 'restarted' if apps_units.results[app_index].changed or apps_env.results[app_index].changed else 'started' }}"
+  loop: "{{ applications }}"
+  loop_control:
+    index_var: app_index
+
+- name: Configure the website
+  ansible.builtin.template:
+    src: nginx.conf.j2
+    dest: /etc/nginx/sites-available/apps
+    mode: "0644"
+  register: apps_site
+
+- name: Enable the website
+  ansible.builtin.file:
+    src: /etc/nginx/sites-available/apps
+    dest: /etc/nginx/sites-enabled/apps
+    state: link
+  register: apps_link
+
+- name: Disable the default website
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  register: apps_default
+
+- name: Run nginx
+  ansible.builtin.systemd_service:
+    name: nginx
+    enabled: true
+    state: "{{ 'restarted' if apps_site.changed or apps_link.changed or apps_default.changed else 'started' }}"

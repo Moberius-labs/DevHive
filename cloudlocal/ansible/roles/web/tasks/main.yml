@@ -43,6 +43,7 @@
       logs: [{ name: Syslog, port: 514 }]
       router: [{ name: DNS, port: 53 }]
       portal: [{ name: Portal, port: 80, web: true }]
+      apps: [{ name: Applications, port: 80, web: true }]
 
 - name: Install the generation service and its timer
   ansible.builtin.copy:

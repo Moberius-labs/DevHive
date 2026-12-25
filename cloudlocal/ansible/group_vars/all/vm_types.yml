@@ -14,5 +14,6 @@ vm_types:
   storage: { role: nas, host: 13, memory_mb: 1024, vcpus: 2, disk_gb: 20 }
   logs: { role: logs, host: 14, memory_mb: 512, vcpus: 1, disk_gb: 30 }
   portal: { role: web, host: 15, memory_mb: 512, vcpus: 1, disk_gb: 10 }
+  apps: { role: apps, host: 16, memory_mb: 2048, vcpus: 2, disk_gb: 30 }
   lab: { role: k3s, host: 20, memory_mb: 4096, vcpus: 2, disk_gb: 30 }
   router: { role: router, host: 254, memory_mb: 512, vcpus: 1, disk_gb: 10 }
