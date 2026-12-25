@@ -1,0 +1,15 @@
+---
+# VM types taken from DevHive. All VMs run Debian 13.
+vm_types:
+  dev: { role: devc, memory_mb: 4096, vcpus: 6 }
+  test: { role: test, memory_mb: 1024, vcpus: 2 }
+  database: { role: postgresql, memory_mb: 512, vcpus: 2 }
+  ci: { role: jenkins, memory_mb: 1024, vcpus: 4 }
+  git: { role: gitlab, memory_mb: 2560, vcpus: 4 }
+  quality: { role: sonarqube, memory_mb: 3072, vcpus: 2 }
+  monitoring: { role: monitoring, memory_mb: 1024, vcpus: 2 }
+  project: { role: project, memory_mb: 1024, vcpus: 2 }
+  storage: { role: nas, memory_mb: 1024, vcpus: 2 }
+  logs: { role: logs, memory_mb: 512, vcpus: 1 }
+  portal: { role: web, memory_mb: 512, vcpus: 1 }
+  router: { role: router, memory_mb: 512, vcpus: 1 }
