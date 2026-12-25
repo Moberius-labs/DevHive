@@ -89,23 +89,46 @@
     enabled: true
     state: started
 
-# Only a completely blank disk is ever formatted.
+# Only a completely blank disk is ever formatted, and it must be identified:
+# either by nas_data_disk (a device path), or by its size, nas_data_disk_gb,
+# which the vagrantfile takes from :datadisk.
 - name: Prepare the data disk
   ansible.builtin.shell:
     cmd: |
       set -eu
+      fail() { echo "$1" >&2; exit 1; }
+      # A blank disk has no partition and no file system or partition table signature.
+      is_blank() {
+        children=$(lsblk -no NAME "$1") || fail "Cannot inspect $1."
+        signatures=$(wipefs --no-act "$1") || fail "Cannot read the signatures of $1."
+        [ "$(printf '%s\n' "$children" | wc -l)" -eq 1 ] && [ -z "$signatures" ]
+      }
       dev=$(blkid -L omvdata || true)
       if [ -z "$dev" ]; then
-        blank=""
-        for d in $(lsblk -e 2,11 -dnpo NAME,TYPE | awk '$2 == "disk" {print $1}'); do
-          if [ "$(lsblk -no NAME "$d" | wc -l)" -eq 1 ] && ! blkid "$d" >/dev/null; then
-            blank="$blank $d"
-          fi
-        done
-        set -- $blank
-        [ $# -eq 1 ] || { echo "Expected exactly one blank disk. Candidates found: $blank" >&2; exit 1; }
-        mkfs.ext4 -q -L omvdata "$1"
-        dev=$1
+        wanted={{ nas_data_disk | default('') | quote }}
+        size_gb={{ nas_data_disk_gb | default(0) | int }}
+        if [ -n "$wanted" ]; then
+          dev=$(readlink -f "$wanted")
+          [ "$(lsblk -dno TYPE "$dev")" = disk ] || fail "$wanted is not a whole disk."
+          is_blank "$dev" || fail "$wanted is not blank. It will not be formatted."
+        else
+          [ "$size_gb" -gt 0 ] || fail "No data disk identified. Set nas_data_disk or nas_data_disk_gb."
+          blank=""
+          for d in $(lsblk -e 2,11 -dnpo NAME,TYPE | awk '$2 == "disk" {print $1}'); do
+            if is_blank "$d"; then
+              blank="$blank $d"
+            fi
+          done
+          set -- $blank
+          [ $# -eq 1 ] || fail "Expected exactly one blank disk. Candidates found: $blank"
+          # Accept 10 % of difference, which covers the gap between GB and GiB.
+          size=$(lsblk -bdno SIZE "$1")
+          expected=$((size_gb * 1024 * 1024 * 1024))
+          [ "$size" -ge $((expected * 9 / 10)) ] && [ "$size" -le $((expected * 11 / 10)) ] ||
+            fail "$1 has $size bytes, expected about $size_gb GiB. It will not be formatted."
+          dev=$1
+        fi
+        mkfs.ext4 -q -L omvdata "$dev"
         echo FORMATTED
       fi
       blkid -s UUID -o value "$dev"

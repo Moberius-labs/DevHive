@@ -429,6 +429,8 @@ Vagrant.configure(2) do |config|
                   "target_role" => machine[:ansible_role],
                   "target_hostname" => machine[:hostname],
                   "host_language" => HOST_LANGUAGE,
+                  # Size in GB of the data disk that the "nas" role may format (0: none).
+                  "nas_data_disk_gb" => machine[:datadisk] ? Integer(machine[:datadisk].delete_suffix("GB")) : 0,
                   "vm_hosts" => machines.map { |vm| { "ip" => vm[:ip], "hostname" => vm[:hostname] } },
                   "web_forwards" => WEB_FORWARDS.map { |port, vm, dport| { "port" => port, "vm" => vm, "dport" => dport } }
                 }
