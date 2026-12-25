@@ -84,13 +84,21 @@
     cmd: sysctl -p /etc/sysctl.d/99-envdev-router.conf
   changed_when: false
 
+# Only the two envdev tables are replaced: other rules on the router are kept.
+# nft checks the file before it replaces the previous one.
 - name: Configure NAT and forwarding rules
   ansible.builtin.copy:
     dest: /etc/nftables.conf
     mode: "0755"
+    backup: true
+    validate: /usr/sbin/nft -c -f %s
     content: |
       #!/usr/sbin/nft -f
-      flush ruleset
+      # Declaring a table before deleting it also works when it does not exist yet.
+      table ip envdev_nat
+      delete table ip envdev_nat
+      table inet envdev_filter
+      delete table inet envdev_filter
 
       table ip envdev_nat {
           # Forward only web connections addressed to the router itself.
@@ -119,8 +127,10 @@
       }
   register: nftables_conf
 
+# A reload applies the file in one transaction. A restart would first flush
+# every rule, because the Debian unit does so when it stops.
 - name: Ensure nftables is running
-  ansible.builtin.service:
+  ansible.builtin.systemd_service:
     name: nftables
     enabled: true
-    state: "{{ 'restarted' if nftables_conf.changed else 'started' }}"
+    state: "{{ 'reloaded' if nftables_conf.changed else 'started' }}"
